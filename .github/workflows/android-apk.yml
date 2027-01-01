@@ -47,14 +47,14 @@ jobs:
         run: gradle --no-daemon assembleRelease
 
       - name: Name the artifact
-        run: cp android/app/build/outputs/apk/release/app-release.apk CandlesClinic-Android-7.15o.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk CandlesClinic-Android-7.16.apk
 
       - name: Check the APK is a real installable package
         run: |
-          ls -l CandlesClinic-Android-7.15o.apk
-          unzip -l CandlesClinic-Android-7.15o.apk | grep -q "classes.dex" && echo "dex ok"
-          unzip -l CandlesClinic-Android-7.15o.apk | grep -q "AndroidManifest.xml" && echo "manifest ok"
-          $ANDROID_HOME/build-tools/34.0.0/aapt2 dump badging CandlesClinic-Android-7.15o.apk | head -5
+          ls -l CandlesClinic-Android-7.16.apk
+          unzip -l CandlesClinic-Android-7.16.apk | grep -q "classes.dex" && echo "dex ok"
+          unzip -l CandlesClinic-Android-7.16.apk | grep -q "AndroidManifest.xml" && echo "manifest ok"
+          $ANDROID_HOME/build-tools/34.0.0/aapt2 dump badging CandlesClinic-Android-7.16.apk | head -5
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -65,7 +65,7 @@ jobs:
             تطبيق الأندرويد لعيادة كاندلز — بيفتح موقع البرنامج (نسخة بايثون) في شاشة كاملة.
 
             **التثبيت:**
-            1. نزّل `CandlesClinic-Android-7.15o.apk` على الموبايل.
+            1. نزّل `CandlesClinic-Android-7.16.apk` على الموبايل.
             2. لو المتصفح أو الموبايل سأل: اسمح بتثبيت التطبيقات من المصدر ده (الإعدادات → التطبيقات → وصول خاص → تثبيت تطبيقات مجهولة).
             3. افتح الملف واضغط «تثبيت».
             4. افتح «عيادات كاندلز» — بيفتح على صفحة البداية (landing) بتاعة الموقع.
@@ -75,4 +75,4 @@ jobs:
             **تسجيل الخروج:** بعد الخروج التطبيق بيروح لصفحة البداية، وزرار الرجوع مش بيرجع للحساب اللي خرج منه.
 
             **تغيير عنوان الموقع لاحقًا:** ضغطة طويلة على الركن الأعلى الشمال من الشاشة.
-          files: CandlesClinic-Android-7.15o.apk
+          files: CandlesClinic-Android-7.16.apk
