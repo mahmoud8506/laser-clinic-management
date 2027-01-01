@@ -1,0 +1,20 @@
+name: sync-live
+on: [push]
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply live snapshot and remove duplicates
+        run: |
+          curl -fsSL https://candlesclinic.pythonanywhere.com/static/__sync.tgz -o /tmp/sync.tgz
+          tar xzf /tmp/sync.tgz -C .
+          find . -path ./.git -prune -o \( -name '* (2).*' -o -name '* (3).*' \) -print0 | xargs -0 -r git rm -f
+          git rm -f .github/workflows/sync.yml
+          git config user.name "Candles Clinic"
+          git config user.email "dev@candles.local"
+          git add -A
+          git commit -m "مزامنة كاملة مع نسخة الموقع + مسح الملفات المكررة"
+          git push
