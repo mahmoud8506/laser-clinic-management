@@ -1,0 +1,29 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إشعاراتي · {{ brand }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css', v=asset_v()) }}">
+<link rel="stylesheet" href="/font.css"><link rel="stylesheet" href="/theme.css"></head>
+<body><div class="phone" style="max-width:430px"><div class="screen">
+<div class="hdr"><div class="logo has-img">{{ LOGO }}</div>
+  <div class="hdr-t"><div class="c1">{{ brand }}</div><div class="c2">إشعاراتي</div></div>
+  <a href="/patient" class="iconbtn" title="رجوع">{{ ic('back',14) }}</a></div>
+<div class="body" style="padding:12px">
+  <div class="spread" style="margin-bottom:10px">
+    <div class="kufi" style="font-size:14px">إشعاراتي</div>
+    <div class="small muted">{{ unread }} غير مقروء</div>
+  </div>
+  {% if rows %}
+  <form method="post" action="/patient/alerts/read" style="margin-bottom:10px">
+    <button class="btn ghost sm" style="width:100%">تحديد الكل كمقروء</button></form>
+  {% endif %}
+  {% for a in rows %}
+  <a class="card" href="{{ a.link or '/patient' }}" style="display:block;padding:11px 12px;margin-bottom:8px;text-decoration:none;
+     {{ 'border:1.5px solid var(--rose-d)' if not a.seen else '' }}">
+    <div class="spread"><div class="tname" style="font-size:11.5px">{{ a.title }}</div>
+      {% if not a.seen %}<span class="badge b-prog"><i></i>جديد</span>{% endif %}</div>
+    {% if a.body %}<div class="tsub" style="margin-top:3px">{{ a.body }}</div>{% endif %}
+    <div class="tiny muted num" style="margin-top:5px">{{ ar_ts(a.created_at) }}</div>
+  </a>
+  {% endfor %}
+  {% if not rows %}<div class="card pad" style="text-align:center"><div class="small muted">مفيش إشعارات لحد دلوقتي</div></div>{% endif %}
+</div></div></div></body></html>

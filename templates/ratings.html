@@ -1,0 +1,27 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}تقييمات المريضات{% endblock %}
+{% block content %}
+<div class="kpis">
+  <div class="kpi"><div class="ki" style="background:var(--gold-l);color:#8F6D22">{{ ic('star',18) }}</div>
+    <div><div class="kl">المتوسط العام</div><div class="kv num">{{ overall }} / 5</div><div class="kc">{{ rows|length }} تقييم</div></div></div>
+  {% for key, label in fields %}
+  <div class="kpi"><div class="ki" style="background:var(--rose-l);color:var(--rose-d)">{{ ic('star',18) }}</div>
+    <div><div class="kl">{{ label }}</div><div class="kv num">{{ avg[key] }}</div><div class="kc">من 5</div></div></div>
+  {% endfor %}
+</div>
+
+<div class="panel mt14">
+  <div class="ph"><div><div class="t">التقييمات</div><div class="s">آخر {{ rows|length }} تقييم</div></div></div>
+  <table class="tbl">
+    <thead><tr><th>المريضة</th><th>الجلسة</th><th>التاريخ</th>{% for k,l in fields %}<th>{{ l }}</th>{% endfor %}<th>ملاحظة</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td class="tname" style="font-size:11.5px">{{ r.pname }}{{ wa_icon(r.pphone, r.pname) }}</td>
+      <td class="small">{{ r.sname }}</td><td class="small num">{{ r.sdate }}</td>
+      {% for k,l in fields %}<td class="num">{{ r[k] }}</td>{% endfor %}
+      <td class="small muted">{{ r.note or '—' }}</td></tr>
+    {% endfor %}
+    {% if not rows %}<tr><td colspan="8" class="small muted" style="text-align:center;padding:18px">مفيش تقييمات لسه</td></tr>{% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

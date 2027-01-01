@@ -1,0 +1,68 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="20">
+<title>{{ brand }} — شاشة الانتظار</title>
+<link rel="stylesheet" href="/font.css">
+<style>
+:root{--rose:#B8788A;--rose-d:#8E5567;--rose-l:#F7E9EC;--ink:#3A2F2B;--muted:#8A7B74}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Cairo",sans-serif;background:#FBF7F6;color:var(--ink);min-height:100vh}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 26px}
+.hdr{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.hdr img{height:54px}
+.hdr .nm{font-size:26px;font-weight:700}
+.hdr .tm{margin-right:auto;font-size:20px;color:var(--muted)}
+.big{background:#fff;border:1px solid #EFE3E8;border-radius:22px;padding:26px 28px;margin-bottom:18px;
+     box-shadow:0 10px 30px rgba(142,85,103,.08)}
+.lbl{font-size:20px;color:var(--muted);margin-bottom:6px}
+.num{font-size:78px;font-weight:800;color:var(--rose-d);line-height:1.1}
+.nm2{font-size:40px;font-weight:700}
+.svc{font-size:22px;color:var(--muted);margin-top:6px}
+.next{display:flex;align-items:center;gap:18px;background:var(--rose-l);border-radius:18px;padding:18px 22px}
+.next .k{font-size:20px;color:var(--rose-d)}
+.q{display:flex;flex-wrap:wrap;gap:10px}
+.q .it{background:#fff;border:1px solid #EFE3E8;border-radius:14px;padding:12px 16px;font-size:20px}
+.empty{font-size:22px;color:var(--muted);text-align:center;padding:26px}
+</style></head><body><div class="wrap">
+<div class="hdr">
+  {% if logo_file %}<img src="/static/logo/{{ logo_file }}" alt="">{% endif %}
+  <div class="nm">{{ brand }}</div>
+  <div class="tm num" id="clock"></div>
+</div>
+
+{% if cur %}
+<div class="big">
+  <div class="lbl">داخل الجلسة الآن</div>
+  <div class="num">{{ cur.pname[:1] }}.</div>
+  <div class="nm2">{{ cur.pname.split(' ')[0] }}</div>
+  <div class="svc">{{ cur.sname }} · {{ cur.dname }} · {{ t12(cur.time) }}</div>
+</div>
+{% else %}
+<div class="big"><div class="lbl">داخل الجلسة الآن</div><div class="empty">مفيش جلسة شغالة دلوقتي</div></div>
+{% endif %}
+
+{% if nxt %}
+<div class="next">
+  <div class="k">التالي في الدور</div>
+  <div class="nm2">{{ nxt.pname.split(' ')[0] }}</div>
+  <div class="svc">{{ t12(nxt.time) }} · {{ nxt.sname }}</div>
+</div>
+{% endif %}
+
+{% if waiting|length > 1 %}
+<div style="margin-top:18px">
+  <div class="lbl">في الانتظار ({{ waiting|length }})</div>
+  <div class="q">
+    {% for w in waiting[1:9] %}<div class="it">{{ w.pname.split(' ')[0] }} · {{ t12(w.time) }}</div>{% endfor %}
+  </div>
+</div>
+{% endif %}
+</div>
+<script>
+function tick(){
+  var d=new Date(), h=d.getHours(), m=d.getMinutes(), ap=h<12?'ص':'م', hh=h%12||12;
+  document.getElementById('clock').textContent = hh+':'+(m<10?'0':'')+m+' '+ap;
+}
+tick(); setInterval(tick, 15000);
+</script>
+</body></html>

@@ -1,0 +1,31 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}مواعيد فاتت من غير حضور{% endblock %}
+{% block content %}
+<div class="rhead">
+  <div><div class="rt">مواعيد فاتت من غير حضور</div>
+    <div class="rs">{{ rows|length }} موعد · من غير وصول ولا إلغاء</div></div>
+  <div class="racts"><a class="btn sm ghost" href="/alerts">التنبيهات</a></div>
+</div>
+<div class="rsec">
+  <div class="tblwrap"><table class="tbl">
+    <thead><tr><th>التاريخ</th><th>الوقت</th><th>المريضة</th><th>الخدمة</th><th>الطبيبة</th><th></th></tr></thead>
+    <tbody>
+    {% for a in rows %}
+    <tr>
+      <td class="small num">{{ day_ar(a.date) }}</td>
+      <td class="small num">{{ t12(a.time) }}</td>
+      <td class="small"><a href="/patients/{{ a.pid2 }}">{{ a.pname }}</a></td>
+      <td class="small">{{ a.sname }}</td>
+      <td class="small muted">{{ a.dname }}</td>
+      <td><div class="row" style="gap:5px">
+        {% if a.pphone %}
+        <a class="mini" target="_blank" rel="noopener" href="{{ a.wa }}" title="إرسال واتساب" aria-label="إرسال واتساب">{{ ic('wa',13) }}</a>
+        {% endif %}
+        <a class="mini" href="/book?patient={{ a.pid2 }}&service_id={{ a.service_id }}">احجز تاني</a>
+      </div></td>
+    </tr>
+    {% endfor %}
+    {% if not rows %}<tr><td colspan="6" class="small muted" style="text-align:center;padding:16px">مفيش مواعيد فاتت من غير حضور</td></tr>{% endif %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

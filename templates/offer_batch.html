@@ -1,0 +1,44 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}طابور رسائل العرض{% endblock %}
+{% block content %}
+<style>.content{overflow:auto}</style>
+
+<div class="rhead">
+  <div>
+    <div class="rt">طابور واتساب: {{ b.title }}</div>
+    <div class="rs">{{ b.audience }} · {{ b.total }} مريضة · اتبعت {{ done }} من {{ rows|length }}</div>
+  </div>
+  <div class="racts">
+    <a class="btn sm ghost" href="/offers">{{ ic('back',15) }} العروض</a>
+  </div>
+</div>
+
+<div class="rsec">
+  <div class="ph"><div class="t">الرسائل</div><div class="s">{{ done }} / {{ rows|length }} تم</div></div>
+  <table class="tbl z">
+    <thead><tr><th>المريضة</th><th>الموبايل</th><th>نص الرسالة</th><th>واتساب</th><th>الحالة</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.pname or '—' }}{{ wa_icon(r.phone, r.pname) }}</td>
+        <td class="tiny ltr">{{ r.phone or '—' }}</td>
+        <td class="small ink2" style="max-width:420px">{{ r.body }}</td>
+        <td>
+          {% if r.phone %}
+          <a class="mini" target="_blank" href="https://wa.me/{{ wa_number(r.phone) }}?text={{ r.body|urlencode }}">{{ ic('wa',13) }}</a>
+          {% else %}<span class="tiny muted">مفيش رقم</span>{% endif %}
+        </td>
+        <td>
+          {% if r.sent %}<span class="pill ok">تم</span>
+          {% else %}
+          <form method="post" action="/offers/queue/{{ r.id }}/sent" style="margin:0">
+            <button class="mini go">تم الإرسال</button></form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">الطابور فاضي — جهزي دفعة من صفحة العرض.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

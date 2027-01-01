@@ -1,0 +1,45 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}بحث{% endblock %}
+{% block content %}
+<div class="rhead">
+  <div><div class="rt">بحث</div><div class="rs">{% if res.term %}نتايج «{{ res.term }}»{% else %}اكتب اسم أو كود أو موبايل{% endif %}</div></div>
+  <div class="racts">
+    <form method="get" action="/search" class="row" style="gap:6px;margin:0">
+      <input name="q" value="{{ res.term }}" placeholder="اسم / كود / موبايل" style="height:32px;min-width:220px">
+      <button class="btn sm">بحث</button>
+    </form>
+  </div>
+</div>
+
+{% if res.patients %}
+<div class="rsec">
+  <div class="ph"><div class="t">المريضات ({{ res.patients|length }})</div></div>
+  <table class="tbl">
+    <thead><tr><th>الاسم</th><th>الكود</th><th>الموبايل</th><th>القسم</th><th></th></tr></thead>
+    <tbody>{% for p in res.patients %}
+      <tr><td class="small">{{ p.name }}</td><td class="small num">{{ p.code }}</td>
+        <td class="small ltr">{{ p.phone }}</td><td class="small muted">{{ p.category }}</td>
+        <td><a class="mini" href="/patients/{{ p.id }}">فتح الملف</a></td></tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if res.appts %}
+<div class="rsec">
+  <div class="ph"><div class="t">المواعيد ({{ res.appts|length }})</div></div>
+  <table class="tbl">
+    <thead><tr><th>التاريخ</th><th>الوقت</th><th>المريضة</th><th>الخدمة</th><th>الحالة</th><th></th></tr></thead>
+    <tbody>{% for a in res.appts %}
+      <tr><td class="small num">{{ day_ar(a.date) }}</td><td class="small num">{{ t12(a.time) }}</td>
+        <td class="small">{{ a.pname }}</td><td class="small">{{ a.sname }}</td>
+        <td>{{ badge(a.status) }}</td>
+        <td><a class="mini" href="/sessions/{{ a.id }}">الجلسة</a></td></tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if res.term and not res.patients and not res.appts %}
+<div class="rsec"><div style="padding:18px;text-align:center" class="small muted">مفيش نتايج للبحث ده</div></div>
+{% endif %}
+{% endblock %}

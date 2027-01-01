@@ -1,0 +1,71 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}تسجيل جلسة{% endblock %}
+{% block content %}
+{% include '_docchips.html' %}
+<form method="post" action="/session/new">
+{% set sel = request.args.get('appt') %}
+<div class="cols">
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">المريضة والخدمة</div><div class="s">الجلسة بتتسجل من غير ما تفتحي الحسابات</div></div></div>
+      <div style="padding:12px 16px">
+        <label class="flabel">المريضة</label>
+        <select name="patient_id" required>
+          {% for p in patients %}
+          <option value="{{ p.id }}" {% if sel and appts|selectattr('id','equalto',sel|int)|selectattr('patient_id','equalto',p.id)|list %}selected{% endif %}>{{ p.name }} — ملف {{ p.code }}</option>
+          {% endfor %}
+        </select>
+        {% if sel %}<input type="hidden" name="appointment_id" value="{{ sel }}">{% endif %}
+        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
+          {% for a in appts %}{% if a.status in ('booked','arrived','in_session') %}
+          <a class="pill {{ 'on' if sel and sel|int==a.id }}" href="/session/new?appt={{ a.id }}">{{ t12(a.time) }} · {{ a.pname }}</a>
+          {% endif %}{% endfor %}
+        </div>
+        <label class="flabel" style="margin-top:12px">الخدمة</label>
+        <div class="grid-2" style="gap:6px">
+          {% for s in services %}
+          <label class="svc" style="display:flex;align-items:center;gap:8px">
+            <input type="radio" name="service_id" value="{{ s.id }}" {% if loop.first %}checked{% endif %} style="width:15px;height:15px">
+            <div style="flex:1"><div class="tname" style="font-size:11px">{{ s.name }}</div><div class="tsub">{{ s.minutes }} دقيقة</div></div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">ملاحظات وتقرير الجلسة</div><div class="s">بيظهروا للمريضة في صفحتها</div></div></div>
+      <div style="padding:12px 16px">
+        <label class="flabel">ملاحظات الجلسة</label>
+        <textarea name="notes" placeholder="المنطقة، الإعداد، ملاحظات البشرة..."></textarea>
+        <label class="flabel" style="margin-top:10px">تقرير الجلسة</label>
+        <textarea name="report"></textarea>
+        <label class="flabel" style="margin-top:10px">تعليمات ما بعد الجلسة</label>
+        <textarea name="aftercare" placeholder="واقي شمس + كريم مرطب 3 مرات يومياً... بتتبعت للمريضة واتساب/إيميل"></textarea>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">المستهلكات المستخدمة</div><div class="s">بتتخصم من المخزون</div></div></div>
+      <div style="padding:10px 16px">
+        {% for c in items %}
+        <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)">
+          <div class="small">{{ c.name }} <span class="tiny muted">({{ c.unit }})</span></div>
+          <div class="row" style="gap:6px;direction:ltr">
+            <button class="mini" type="button" onclick="step(this,-1)">−</button>
+            <input name="consumable_qty" value="0" style="width:46px;height:26px;text-align:center;padding:0" class="num">
+            <button class="mini" type="button" onclick="step(this,1)">+</button>
+            <input type="hidden" name="consumable_id" value="{{ c.id }}">
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div style="padding:0 16px 14px">
+        <button class="btn" type="submit" style="width:100%">حفظ الجلسة</button>
+        <div class="tiny muted" style="margin-top:8px">الحساب والتحصيل بيتعملوا عند السكرتيرة.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</form>
+<script>function step(btn,d){var box=btn.parentNode.querySelector('input');var v=parseInt(box.value||0)+d;if(v<0)v=0;box.value=v;}</script>
+{% endblock %}

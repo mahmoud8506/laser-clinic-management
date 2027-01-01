@@ -1,0 +1,86 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}المراكز{% endblock %}
+{% block content %}
+<div class="cols">
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">المراكز</div><div class="s">{{ rows|length }} مراكز · المركز الحالي: {{ c.name }}</div></div>
+        <button type="button" class="btn sm" id="newCenterBtn">{{ ic('plus',15) }} إضافة مركز</button></div>
+      <table class="tbl">
+        <thead><tr><th>المركز</th><th>العنوان</th><th>الهاتف</th><th>مواعيد العمل</th><th>الإجازة</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><div class="tname" style="font-size:11.5px">{{ r.name }}</div><div class="tsub">{{ 'الرئيسي' if r.is_main else 'فرع' }}</div></td>
+          <td class="small">{{ r.address }}</td>
+          <td class="small num ltr" style="white-space:nowrap">{{ r.phone }}</td>
+          <td class="small num" style="white-space:nowrap">من {{ t12(r.open_from) }} إلى {{ t12(r.open_to) }}</td>
+          <td class="small" style="white-space:nowrap">{{ r.off_day or '—' }}</td>
+          <td>{% if r.status=='نشط' %}<span class="badge b-done"><i></i>نشط</span>{% else %}<span class="badge b-cancel"><i></i>موقوف</span>{% endif %}</td>
+          <td style="display:flex;gap:4px;flex-wrap:wrap">
+            <a class="mini" href="/centers?edit={{ r.id }}">تعديل</a>
+            {% if r.status == 'نشط' and not r.is_main %}<form method="post" action="/centers/{{ r.id }}/select" style="margin:0"><button class="mini {{ 'go' if c.id == r.id }}">{{ 'المختار' if c.id == r.id else 'اختيار' }}</button></form>{% endif %}
+            {% if not r.is_main %}
+            <form method="post" action="/centers/{{ r.id }}/toggle"><button class="mini">{{ 'إيقاف' if r.status=='نشط' else 'تنشيط' }}</button></form>
+            <form method="post" action="/centers/{{ r.id }}/delete"
+                  onsubmit="return confirm('متأكد من حذف المركز «{{ r.name }}»؟ الحذف نهائي.')">
+              <button class="mini" style="color:var(--red)">حذف</button></form>
+            {% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div style="padding:12px 16px" class="tiny muted">
+        المركز اللي عليه حجوزات أو جلسات مش بيتمسح، بيتحول لـ«موقوف» وكل حجوزاته وتقاريره تفضل زي ما هي.
+      </div>
+    </div>
+
+  </div>
+  <div>
+    <div class="panel" style="flex:none">
+      <div class="ph"><div><div class="t">تعديل مركز</div><div class="s">{{ e.name }}</div></div>
+        <a class="lnk" href="/centers">مركز جديد ←</a></div>
+      <form method="post" action="/centers/save" style="padding:12px 16px">
+        <input type="hidden" name="id" value="{{ e.id }}">
+        <label class="flabel">اسم المركز</label><input name="name" value="{{ e.name }}">
+        <label class="flabel" style="margin-top:8px">العنوان</label><input name="address" value="{{ e.address }}">
+        <label class="flabel" style="margin-top:8px">رقم الهاتف</label><input name="phone" value="{{ e.phone }}" class="ltr">
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">مواعيد العمل من</label><select name="open_from" style="height:26px;border-radius:8px;border:1px solid var(--line);padding:0 4px;font-size:11px">{{ time_opts(e.open_from) }}</select></div>
+          <div><label class="flabel">إلى</label><select name="open_to" style="height:26px;border-radius:8px;border:1px solid var(--line);padding:0 4px;font-size:11px">{{ time_opts(e.open_to) }}</select></div>
+        </div>
+        <label class="flabel" style="margin-top:8px">يوم الإجازة</label>
+        <select name="off_day">
+          {% set _days = ['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'] %}
+          {% for d in _days %}<option value="{{ d }}" {{ 'selected' if (e.off_day or 'الجمعة') == d }}>{{ d }}</option>{% endfor %}
+        </select>
+        <div class="tiny muted" style="margin-top:6px">الحالة الحالية: <b>{{ e.status or 'نشط' }}</b> — بتتغير من زرار الإيقاف/التنشيط في الجدول.</div>
+        <div class="tiny muted" style="margin-top:8px">اسم المركز والشعار بيتغيروا من هنا — بيظهروا في الهيدر وكل الشاشات.</div>
+        <button class="btn" style="width:100%;margin-top:12px">حفظ التعديلات</button>
+      </form>
+    </div>
+    <div class="panel" id="newCenterBox" style="flex:none" hidden>
+      <div class="ph"><div><div class="t">مركز جديد</div><div class="s">إضافة فرع</div></div></div>
+      <form method="post" action="/centers/new" style="padding:12px 16px">
+        <label class="flabel">اسم المركز</label><input name="name" required>
+        <label class="flabel" style="margin-top:8px">العنوان</label><input name="address">
+        <label class="flabel" style="margin-top:8px">رقم الهاتف</label><input name="phone" class="ltr">
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">من</label><input name="open_from" value="12:00" class="ltr"></div>
+          <div><label class="flabel">إلى</label><input name="open_to" value="20:00" class="ltr"></div>
+        </div>
+        <label class="flabel" style="margin-top:8px">يوم الإجازة</label><input name="off_day" value="الجمعة">
+        <button class="btn ghost" style="width:100%;margin-top:12px">إضافة المركز</button>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var b = document.getElementById('newCenterBtn'), box = document.getElementById('newCenterBox');
+  if (b && box) b.addEventListener('click', function(){
+    box.hidden = !box.hidden;
+    if (!box.hidden) box.scrollIntoView({behavior:'smooth', block:'start'});
+  });
+})();
+</script>
+{% endblock %}

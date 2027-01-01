@@ -1,0 +1,31 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}رسالة التأكيد{% endblock %}
+{% block content %}
+<div class="cols">
+  <div>
+    <div class="panel">
+      <div class="ph"><div class="row" style="gap:9px;align-items:center">{{ doc_ava(drow, 34) }}
+        <div><div class="t">{{ a.pname }}</div><div class="s">{{ a.sname }} · {{ day_ar(a.date) }} · {{ t12(a.time) }} · {{ a.dname }}</div></div></div>
+        <span class="badge b-done"><i></i>تم الحجز</span></div>
+      <div style="padding:14px 16px">
+        <div class="card pad" style="background:#F7F2ED;border-color:#EFE3D8">
+          <div class="small ink2" style="white-space:pre-wrap;line-height:1.95">{{ msg }}</div>
+        </div>
+        <div class="row" style="gap:8px;margin-top:12px">
+          <a class="btn" href="{{ link }}" target="_blank" style="flex:1" title="فتح واتساب وإرسال الرسالة" aria-label="فتح واتساب وإرسال الرسالة">{{ ic('wa',16,'stroke="#fff"') }}</a>
+          <a class="btn gray" href="{{ card_link }}" target="_blank">كارت المريضة</a>
+          <a class="btn gray" href="/appointments">رجوع للمواعيد</a>
+        </div>
+        <div class="tiny muted" style="margin-top:8px">مفيش API للواتساب — الرسالة بتتفتح جاهزة والسكرتيرة تبعت من رقم المركز.</div>
+      </div>
+    </div>
+  </div>
+  <div>
+    {% if svc and svc.prep %}
+    <div class="panel">
+      <div class="ph"><div><div class="t">تعليمات قبل الجلسة</div><div class="s">{{ svc.name }}</div></div></div>
+      <div style="padding:12px 16px" class="small ink2">{{ svc.prep }}</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

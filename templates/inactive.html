@@ -1,0 +1,28 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}مريضات من غير زيارة{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="ph"><div><div class="t">مريضات من غير زيارة من {{ days }} يوم</div><div class="s">{{ rows|length }} مريضة</div></div>
+    <div class="row" style="gap:6px">
+      {% for d in [90,180,365] %}<a class="pill {{ 'on' if days==d }}" href="/reports/inactive?days={{ d }}">{{ d }} يوم</a>{% endfor %}
+    </div></div>
+  <form method="post">
+    <table class="tbl">
+      <thead><tr><th></th><th>المريضة</th><th>آخر زيارة</th><th>عدد الجلسات</th><th>الموبايل</th><th>واتساب</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><input type="checkbox" name="pid" value="{{ r.id }}" {% if r.email %}checked{% endif %}></td>
+        <td class="tname" style="font-size:11.5px">{{ r.name }}</td>
+        <td class="small num">{{ r.last_visit or 'مفيش' }}</td>
+        <td class="num">{{ r.n }}</td>
+        <td class="small ltr">{{ r.phone }}</td>
+        <td><a class="mini" target="_blank" href="https://wa.me/{{ wa_number(r.phone) }}?text={{ (wa_text ~ ' — ' ~ r.name) | urlencode }}">{{ ic('wa',13) }}</a></td>
+      </tr>
+      {% endfor %}
+      {% if not rows %}<tr><td colspan="6" class="small muted" style="text-align:center;padding:18px">مفيش مريضات في الفئة دي</td></tr>{% endif %}
+      </tbody>
+    </table>
+    <div style="padding:12px 16px"><button class="btn">إرسال رسالة متابعة على إيميل المختارين</button></div>
+  </form>
+</div>
+{% endblock %}

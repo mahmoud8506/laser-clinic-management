@@ -1,0 +1,107 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}كشف مرتب{% endblock %}
+{% block content %}
+<div class="rhead">
+  <div><div class="rt">كشف مرتب — {{ u.name }}</div>
+    <div class="rs">{{ role_ar }} · {{ label }} · يوم الاستلام {{ u.salary_day or 1 }}</div></div>
+  <div class="racts">
+    <form method="get" action="/hr/{{ u.id }}/payslip" class="row" style="gap:6px;margin:0">
+      <input type="month" name="m" value="{{ month }}" style="height:30px;font-size:11px">
+      <button class="btn sm ghost">عرض الشهر</button>
+    </form>
+    <a class="btn sm ghost" href="/hr/{{ u.id }}/payslip.pdf?m={{ month }}">PDF</a>
+    <a class="btn sm ghost" href="/hr/{{ u.id }}/payslip.xlsx?m={{ month }}">Excel</a>
+    <a class="btn sm ghost" href="/hr?m={{ month }}">كل الموظفين</a>
+  </div>
+</div>
+
+<div class="cols">
+  <div class="panel">
+    <div class="ph"><div><div class="t">المستحقات والخصومات</div><div class="s">حساب {{ label }}</div></div></div>
+    <table class="tbl">
+      <tbody>
+      <tr><td>المرتب الأساسي</td><td class="num">{{ fmt(d.salary) }} {{ currency }}</td></tr>
+      <tr><td>أيام الحضور</td><td class="num">{{ d.days }}{% if d.expected_days %} من {{ d.expected_days }}{% endif %}</td></tr>
+      <tr><td>أيام الغياب</td><td class="num">{{ d.absent_days }}</td></tr>
+      <tr><td>إجازات وأذونات (أيام)</td><td class="num">{{ d.leave_days }}</td></tr>
+      <tr><td>دقايق التأخير</td><td class="num">{{ d.late }}{% if d.late_charged != d.late %} <span class="tiny muted">(بعد السماح {{ d.late_charged }})</span>{% endif %}</td></tr>
+      <tr><td>خصم التأخير</td><td class="num" style="color:var(--red)">{{ fmt(d.late_ded) }}</td></tr>
+      <tr><td>خصم الغياب</td><td class="num" style="color:var(--red)">{{ fmt(d.absence_ded) }}</td></tr>
+      <tr><td>سلف</td><td class="num" style="color:var(--red)">{{ fmt(d.adv) }}</td></tr>
+      <tr><td>خصومات</td><td class="num" style="color:var(--red)">{{ fmt(d.ded) }}</td></tr>
+      <tr style="background:#FBF6F3;font-weight:700"><td>الصافي المستحق</td>
+        <td class="num">{{ fmt(d.net) }} {{ currency }}</td></tr>
+      </tbody>
+    </table>
+    <div style="padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+      {% if d.paid %}
+      <div class="small" style="flex:1">
+        <span class="badge b-done"><i></i>اتصرف</span>
+        <span class="muted"> {{ fmt(d.paid.amount) }} {{ currency }} · {{ d.paid.paid_at[:16] }} · {{ d.paid.by_name or '' }}</span>
+        {% if d.paid.note %}<div class="tiny muted">{{ d.paid.note }}</div>{% endif %}
+      </div>
+      <form method="post" action="/hr/{{ u.id }}/paid/undo" style="margin:0">
+        <input type="hidden" name="m" value="{{ month }}">
+        <button class="btn sm ghost">إلغاء تسجيل الصرف</button></form>
+      {% else %}
+      <form method="post" action="/hr/{{ u.id }}/paid" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:0">
+        <input type="hidden" name="m" value="{{ month }}">
+        <div><label class="flabel">المبلغ المصروف</label>
+          <input class="num" name="amount" value="{{ '%g'|format(d.net) }}" style="width:110px"></div>
+        <div style="flex:1;min-width:130px"><label class="flabel">ملاحظة</label>
+          <input name="note" placeholder="مثال: اتصرف كاش"></div>
+        <button class="btn sm">تم صرف المرتب</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ph"><div><div class="t">الإجازات</div>
+      <div class="s">{{ d.leave_left }} يوم متبقي من {{ d.quota }} في سنة {{ month[:4] }}</div></div></div>
+    <form method="post" action="/hr/{{ u.id }}/quota" style="padding:10px 16px;display:flex;gap:8px;align-items:flex-end">
+      <input type="hidden" name="next" value="/hr/{{ u.id }}/payslip?m={{ month }}">
+      <div><label class="flabel">رصيد الإجازات السنوي (يوم)</label>
+        <input class="num" name="leave_quota" value="{{ d.quota }}" style="width:90px"></div>
+      <button class="btn sm ghost">حفظ</button>
+    </form>
+    <table class="tbl">
+      <thead><tr><th>النوع</th><th>من</th><th>إلى</th><th>ملاحظة</th><th></th></tr></thead>
+      <tbody>
+      {% for l in d.leaves %}
+      <tr><td class="small">{{ l.kind or 'إجازة' }}</td>
+        <td class="small num ltr">{{ l.from_date }}</td><td class="small num ltr">{{ l.to_date or l.from_date }}</td>
+        <td class="small muted">{{ l.note or '' }}</td>
+        <td><form method="post" action="/hr/leave/{{ l.id }}/delete" style="margin:0">
+          <input type="hidden" name="next" value="/hr/{{ u.id }}/payslip?m={{ month }}">
+          <button class="mini">حذف</button></form></td></tr>
+      {% endfor %}
+      {% if not d.leaves %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:14px">مفيش إجازات في الشهر الحالي</td></tr>{% endif %}
+      </tbody>
+    </table>
+    <form method="post" action="/hr/{{ u.id }}/leave" style="padding:10px 16px;display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">
+      <div><label class="flabel">النوع</label>
+        <select name="kind" style="height:30px;font-size:11px">
+          <option>إجازة</option><option>إذن</option><option>مرضية</option></select></div>
+      <div><label class="flabel">من</label><input type="date" name="from_date" value="{{ today }}" style="height:30px"></div>
+      <div><label class="flabel">إلى</label><input type="date" name="to_date" value="{{ today }}" style="height:30px"></div>
+      <div style="flex:1;min-width:100px"><label class="flabel">ملاحظة</label><input name="note"></div>
+      <button class="btn sm ghost">إضافة إجازة</button>
+    </form>
+  </div>
+</div>
+
+<div class="panel" style="margin-top:14px">
+  <div class="ph"><div><div class="t">سجل الصرف</div><div class="s">آخر 12 شهر</div></div></div>
+  <table class="tbl">
+    <thead><tr><th>الشهر</th><th>المبلغ</th><th>اتصرف في</th><th>بواسطة</th><th>ملاحظة</th></tr></thead>
+    <tbody>
+    {% for h in hist %}
+    <tr><td class="small num ltr">{{ h.month }}</td><td class="num">{{ fmt(h.amount) }}</td>
+      <td class="small num ltr">{{ (h.paid_at or '')[:16] }}</td>
+      <td class="small">{{ h.by_name or '' }}</td><td class="small muted">{{ h.note or '' }}</td></tr>
+    {% endfor %}
+    {% if not hist %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:14px">مفيش صرف مسجل</td></tr>{% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

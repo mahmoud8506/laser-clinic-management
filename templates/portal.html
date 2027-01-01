@@ -1,0 +1,160 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جلساتي · {{ brand }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css', v=asset_v()) }}">
+<link rel="stylesheet" href="/font.css">
+<link rel="stylesheet" href="/theme.css"></head>
+<body><div class="phone" style="max-width:430px"><div class="screen">
+<div class="hdr"><div class="logo has-img">{{ LOGO }}</div><div class="hdr-t"><div class="c1">{{ brand }}</div><div class="c2">جلساتي</div></div>
+  {% if logged %}
+  <a href="/patient/alerts" class="iconbtn" title="إشعاراتي">{{ ic('bell',15) }}{% if p_unread %}<span class="dotn">{{ p_unread }}</span>{% endif %}</a>
+  <a href="/patient/logout" class="iconbtn" title="خروج">{{ ic('logout',15) }}</a>{% endif %}</div>
+<div class="body">
+  <div class="card pad" style="margin-bottom:12px">
+    <div class="kufi" style="font-size:14px">أهلاً {{ p.name }}</div>
+    <div class="small muted">ملف {{ p.code }} · {{ p.category }}{% if p.rel %} · {{ p.rel }}{% endif %}</div>
+  </div>
+
+  {% if eta %}
+  <div class="card pad" style="margin-bottom:12px;border-color:#EAD8DC">
+    <div class="spread"><span class="kufi" style="font-size:12.5px">دورك اليوم</span>
+      <span class="badge b-prog"><i></i>{{ eta.time }}</span></div>
+    <div class="small muted" style="margin-top:4px">{{ eta.service }} · {{ eta.doctor }}</div>
+    {% if eta.status=='in_session' %}
+    <div class="small" style="margin-top:6px">إنتي في الجلسة دلوقتي </div>
+    {% elif eta.ahead %}
+    <div class="small" style="margin-top:6px">فاضل <b>{{ eta.ahead }}</b> قبلِك — الانتظار المتوقع حوالي <b>{{ eta.wait }} دقيقة</b>.</div>
+    {% else %}
+    <div class="small" style="margin-top:6px">إنتي الأولى في الدور </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if logged %}
+  <div class="chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+    <a class="chip {{ 'on' if sub==owner_id }}" href="/patient">أنا</a>
+    {% for m in fam %}
+    <a class="chip {{ 'on' if sub==m.id }}" href="/patient?m={{ m.id }}">{{ m.name }} · {{ m.rel }}</a>
+    {% endfor %}
+  </div>
+  <details class="card pad" style="margin-bottom:12px">
+    <summary class="small" style="cursor:pointer;color:var(--rose-d);font-weight:600">+ إضافة فرد من العيلة</summary>
+    <form method="post" action="/patient/family" style="margin-top:10px">
+      <label class="flabel">الاسم</label><input name="name" required>
+      <div class="formrow" style="margin-top:8px">
+        <div><label class="flabel">القرابة</label>
+          <select name="relation"><option>ابني</option><option>ابنتي</option><option>زوجي</option><option>أمي</option><option>أبويا</option><option>أختي</option><option>أخويا</option></select></div>
+        <div><label class="flabel">السن</label><input name="age" class="num"></div>
+      </div>
+      <label class="flabel" style="margin-top:8px">الموبايل (اختياري)</label><input name="mobile" class="ltr">
+      <button class="btn" style="width:100%;margin-top:10px">إضافة</button>
+    </form>
+  </details>
+  {% endif %}
+
+  {% if logged %}
+  <a class="btn" href="/patient/book?for={{ sub }}" style="width:100%;margin-bottom:12px">{{ ic('plus',16,'stroke="#fff"') }} احجزي موعد جديد</a>
+  {% endif %}
+  <a class="card" href="#offers" style="display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:12px;text-decoration:none">
+    <span class="ki" style="background:var(--rose-l);color:var(--rose-d);width:34px;height:34px;border-radius:11px;display:grid;place-items:center">{{ ic('gift',18) }}</span>
+    <span style="flex:1"><span class="tname" style="font-size:11.5px;display:block">العروض</span>
+      <span class="tsub">{% if offers %}{{ offers|length }} عرض شغال دلوقتي{% else %}مفيش عروض حالياً{% endif %}</span></span>
+    {% if offers %}<span class="badge b-done"><i></i>{{ offers|length }}</span>{% endif %}
+  </a>
+  {% if nxt %}
+  <div class="sec-h"><span class="t">مواعيدك القادمة</span></div>
+  <div class="card" style="margin-bottom:12px">
+    {% for a in nxt %}
+    <div class="lrow" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line2)">
+      <div class="time num" style="width:78px;flex:none;font-size:10px;color:var(--ink2)">{{ day_ar(a.date) }}</div>
+      <div style="flex:1"><div class="tname" style="font-size:11.5px">{{ a.sname }}</div>
+        <div class="tsub">{{ t12(a.time) }} · {{ a.dname }}</div></div>
+      <div class="row" style="gap:4px">
+        <a class="mini" href="/appointments/{{ a.id }}/calendar.ics" title="أضيفي للتقويم">+ تقويم</a>
+        <a class="mini gh" href="/c/{{ a.token }}" target="_blank" rel="noopener">أكدي</a>
+      </div>
+    </div>
+    <div style="padding:0 12px 10px">
+      <details>
+        <summary class="tiny" style="cursor:pointer;color:#B95252">مش هقدر أجي</summary>
+        <form method="post" action="/patient/appt/{{ a.id }}/cancel" style="margin-top:6px">
+          <select name="reason" style="height:30px;font-size:11px">
+            <option>ظرف طارئ</option><option>مشغولة</option><option>مريضة</option>
+            <option>غيّرت رأيي</option><option>مش عارفة أوصل</option><option>سبب تاني</option>
+          </select>
+          <input name="note" placeholder="ملاحظة (اختياري)" style="margin-top:6px;font-size:11px">
+          <button class="btn ghost sm" style="margin-top:6px">ألغي الموعد</button>
+        </form>
+      </details>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if offers %}
+  <div class="sec-h" id="offers"><span class="t">عروض شغالة دلوقتي<span class="cnt">{{ offers|length }}</span></span></div>
+  <div class="card" style="margin-bottom:12px">
+    {% for o in offers %}
+    <div style="padding:10px 12px;border-bottom:1px solid var(--line2)">
+      <div class="spread"><span class="tname" style="font-size:11.5px">{{ o.title }}</span>
+        {% if not offer_calc(o) %}<span class="badge b-prog"><i></i>{{ o.discount }}</span>{% endif %}</div>
+      <div class="tsub">{{ o.sname or '' }} · من {{ day_ar(o.from_date) }} إلى {{ day_ar(o.to_date) }}</div>
+      {% set pr = offer_calc(o) %}{% if pr %}
+      <div class="row" style="gap:6px;align-items:center;margin-top:5px">
+        <span class="tiny muted" style="text-decoration:line-through">{{ fmt(pr.before) }}</span>
+        <span class="small num" style="color:var(--rose-d);font-weight:600">{{ fmt(pr.after) }} {{ currency }}</span>
+        <span class="badge b-prog" style="font-size:9px"><i></i>خصم {{ pr.pct }}%</span>
+      </div>{% endif %}
+      {% if o.note %}<div class="tiny muted">{{ o.note }}</div>{% endif %}
+      {% if o.service_id %}<a class="btn ghost sm" style="margin-top:6px" href="/patient/book?mode=service&service_id={{ o.service_id }}&for={{ sub }}&offer={{ o.id }}">احجزي العرض</a>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if pkgs %}
+  <div class="sec-h"><span class="t">باقاتك<span class="cnt">{{ pkgs|length }}</span></span></div>
+  <div class="card" style="margin-bottom:12px">
+    {% for k in pkgs %}
+    <div style="padding:10px 12px;border-bottom:1px solid var(--line2)">
+      <div class="spread"><span class="tname" style="font-size:11.5px">{{ k.name }} · {{ k.sname }}</span>
+        <span class="tiny num">{{ k.used }} / {{ k.total }}</span></div>
+      <div style="height:6px;border-radius:4px;background:#F1E7E2;margin-top:6px;overflow:hidden">
+        <div style="height:6px;width:{{ ((k.used / k.total) * 100)|round|int }}%;background:var(--rose)"></div>
+      </div>
+      <div class="tiny muted" style="margin-top:4px">اتعمل {{ k.used }} · فاضل {{ k.total - k.used }} جلسة</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="sec-h"><span class="t">جلساتك السابقة<span class="cnt">{{ rows|length }}</span></span></div>
+  <div class="card">
+    {% for s in rows %}
+    <div class="lrow" style="padding:10px 12px;border-bottom:1px solid var(--line2)">
+      <a style="display:block" href="/p/{{ token }}/s/{{ s.id }}">
+        <div class="spread"><span class="tname" style="font-size:11.5px">{{ s.sname }}</span><span class="tiny num">{{ day_ar(s.date) }}</span></div>
+        <div class="tsub">{{ (s.report or s.notes or '—')[:80] }}</div>
+      </a>
+      {% if rated and rated.get(s.id) %}
+      <div class="tiny" style="color:var(--gold);margin-top:4px">تقييمك: {{ rated[s.id].r_session }}{{ ic('star',14) }} · {{ rated[s.id].r_staff }}{{ ic('star',14) }} · {{ rated[s.id].r_place }}{{ ic('star',14) }} · {{ rated[s.id].r_treatment }}{{ ic('star',14) }}</div>
+      {% else %}
+      <a class="mini gh" style="margin-top:6px" href="/patient/rate/{{ s.id }}">قيّمي الجلسة</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+    {% if not rows %}<div style="padding:18px;text-align:center" class="small muted">مفيش جلسات لسه</div>{% endif %}
+  </div>
+  {% if logged %}
+  <details class="card pad" style="margin-top:12px">
+    <summary class="small" style="cursor:pointer;color:var(--rose-d);font-weight:600">تغيير كلمة المرور</summary>
+    <form method="post" action="/patient/password" style="margin-top:10px">
+      <label class="flabel">كلمة المرور الحالية</label><input name="current" type="password" required>
+      <label class="flabel" style="margin-top:8px">كلمة المرور الجديدة</label><input name="new" type="password" required minlength="4">
+      <button class="btn" style="width:100%;margin-top:10px">حفظ</button>
+    </form>
+  </details>
+  {% endif %}
+  <div class="tiny muted" style="text-align:center;margin-top:12px">صفحتك انتي بس — بياناتك وجلساتك.</div>
+  {% include '_cfoot.html' %}
+</div></div></div></body></html>

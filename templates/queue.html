@@ -1,0 +1,177 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}طابور الانتظار{% endblock %}
+{% block content %}
+<style>
+  /* الطابور: 3 أعمدة متساوية، كروت مرتبة، وأزرار في صف واحد */
+  .qwrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+  .qcol{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--sh)}
+  .qcol>.ph{padding:12px 14px}
+  .qlist{padding:12px;display:flex;flex-direction:column;gap:8px;min-height:60px}
+  .qcard{border:1px solid var(--line);border-radius:12px;padding:10px 11px;background:#fff}
+  .qcard .top{display:flex;align-items:center;gap:8px;min-width:0}
+  .qcard .qtime{font-family:"Cairo";font-size:10.5px;font-weight:700;color:var(--rose-d);background:var(--rose-l);
+    border-radius:999px;padding:3px 8px;white-space:nowrap;flex:none}
+  .qcard .qname{font-family:"Cairo";font-size:12px;font-weight:600;flex:1;min-width:0;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+  .qcard .qmeta{font-size:10px;color:var(--muted);margin-top:4px;line-height:1.65;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .qcard .qacts{display:flex;gap:6px;margin-top:9px;align-items:center;flex-wrap:nowrap}
+  .qcard .qacts .grow{flex:1;min-width:0;margin:0}
+  .qcard .qacts .btn{height:28px;font-size:10.5px;border-radius:9px;padding:0 10px;white-space:nowrap}
+  .qcard .qacts .mini{height:28px;min-width:28px;padding:0 6px}
+  .qcard .qgrip{color:var(--muted);font-size:11px;cursor:grab;flex:none}
+  .qcard.qdrag{opacity:.55}
+  @media (max-width:1100px){ .qwrap{grid-template-columns:1fr} }
+</style>
+
+<div class="kpis">
+  <div class="kpi"><div class="ki" style="background:var(--rose-l);color:var(--rose-d)">{{ ic('clock',18) }}</div>
+    <div><div class="kl">في الجلسة الآن</div><div class="kv num">{{ counts['in'] }}</div><div class="kc">{{ today_ar }}</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--amber-l);color:var(--amber)">{{ ic('users',18) }}</div>
+    <div><div class="kl">وصلت — في الانتظار</div><div class="kv num">{{ counts.arrived }}</div><div class="kc">داخلين بالدور</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--blue-l);color:var(--blue)">{{ ic('cal',18) }}</div>
+    <div><div class="kl">على وصول</div><div class="kv num">{{ counts.waiting }}</div><div class="kc">مواعيد باقية</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--green-l);color:var(--green)">{{ ic('check',18) }}</div>
+    <div><div class="kl">خلصت اليوم</div><div class="kv num">{{ 0 }}</div><div class="kc">جلسات مغلقة</div></div></div>
+</div>
+
+<div class="chips" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px">
+  <a class="pill {{ 'on' if not st }}" href="/queue">الكل {{ total_n }}</a>
+  {% for k, lbl in st_list %}
+  <a class="pill {{ 'on' if st == k }}" href="/queue?st={{ k }}">{{ lbl }} {{ st_counts[k] }}</a>
+  {% endfor %}
+</div>
+{% if doc_chips_q %}
+<div class="docchips">
+  {% if doc_chips_q|length > 1 %}
+  <a class="pill {{ 'on' if not sel_doc }}" href="{{ chips_url }}">كل الأطباء</a>
+  {% for d in doc_chips_q %}<a class="pill {{ 'on' if sel_doc == d.id }}" href="{{ chips_url }}{{ '&' if '?' in chips_url else '?' }}doc={{ d.id }}">{{ d.name }} <span class="num" style="opacity:.75">{{ d.n }}</span></a>{% endfor %}
+  {% else %}
+  <span class="pill on">الطبيبة: {{ doc_chips_q[0].name }} <span class="num">{{ doc_chips_q[0].n }}</span></span>
+  {% endif %}
+</div>
+{% endif %}
+<div class="roombusy">
+  <span class="rbl">القاعات المشغولة دلوقتي:</span>
+  {% if busy_rooms %}{% for r in busy_rooms %}<span class="rchip">{{ r.name }} · لحد {{ r.until }}</span>{% endfor %}
+  {% else %}<span class="rchip free">مفيش قاعة محجوزة في الوقت ده</span>{% endif %}
+</div>
+<div class="qwrap mt14">
+  <div class="qcol">
+    <div class="ph"><div><div class="t">في الجلسة الآن</div><div class="s">{{ counts['in'] }} جلسة</div></div></div>
+    <div class="qlist">
+      {% for a in in_s %}
+      <div class="qcard">
+        <div class="top">
+          <span class="qtime">{{ t12(a.time) }}</span>
+          {{ pat_ava({"photo": a.pphoto}, 30) }}
+          <span class="qname">{{ a.pname }}{{ wa_icon(a.pphone, a.pname) }}{% if a.rorder %}<span class="ordn">#{{ a.rorder }}</span>{% endif %}</span>
+        </div>
+        <div class="qmeta">{{ a.sname }}{% if a.notes %} · {{ a.notes }}{% endif %}</div>
+        <div class="qmeta">{{ a.dname }} · {{ a.rname or 'بدون قاعة' }} · لحد {{ t12(a.ends) }}</div>
+        <div class="qacts">
+          <a class="btn ghost sm grow" href="/sessions/{{ a.id }}">إنهاء وتسجيل السعر</a>
+          <a class="mini" href="/sessions/{{ a.id }}/invoice.pdf" target="_blank" rel="noopener" title="فاتورة">فاتورة</a>
+        </div>
+      </div>
+      {% endfor %}
+      {% if not in_s %}<div class="small muted">مفيش جلسة شغالة دلوقتي</div>{% endif %}
+    </div>
+  </div>
+  <div class="qcol">
+    <div class="ph"><div><div class="t">وصلت — في الانتظار</div><div class="s">{{ counts.arrived }}</div></div></div>
+    <div class="qlist" id="qArrived">
+      {% for a in arrived %}
+      <div class="qcard qrow" data-aid="{{ a.id }}" draggable="true">
+        <div class="top">
+          <span class="qtime">{{ t12(a.time) }}</span>
+          {{ pat_ava({"photo": a.pphoto}, 30) }}
+          <span class="qname">{{ a.pname }}{{ wa_icon(a.pphone, a.pname) }}{% if a.rorder %}<span class="ordn">#{{ a.rorder }}</span>{% endif %}</span>
+          <span class="qgrip" title="اسحب للترتيب">⋮⋮</span>
+        </div>
+        <div class="qmeta">{{ a.sname }} · {{ a.dname }}</div>
+        <div class="qmeta">{{ a.rname or 'بدون قاعة' }} · لحد {{ t12(a.ends) }}</div>
+        <div class="qacts">
+          <form method="post" action="/appointments/{{ a.id }}/status" class="grow">
+            <input type="hidden" name="status" value="in_session"><input type="hidden" name="next" value="/queue">
+            <button class="btn sm" style="width:100%">دخول</button></form>
+          {% if a.wa_link %}<a class="mini" target="_blank" rel="noopener" href="{{ a.wa_link }}" title="رسالة تأكيد واتساب" aria-label="رسالة تأكيد واتساب">{{ ic('wa',13) }}</a>{% endif %}
+          <button type="button" class="mini qmv" data-dir="-1" title="لأعلى">▲</button>
+          <button type="button" class="mini qmv" data-dir="1" title="لأسفل">▼</button>
+        </div>
+      </div>
+      {% endfor %}
+      {% if not arrived %}<div class="small muted">مفيش حد مستني</div>{% endif %}
+    </div>
+  </div>
+  <div class="qcol">
+    <div class="ph"><div><div class="t">على وصول</div><div class="s">{{ counts.waiting }}</div></div></div>
+    <div class="qlist">
+      {% for a in waiting %}
+      <div class="qcard">
+        <div class="top">
+          <span class="qtime">{{ t12(a.time) }}</span>
+          {{ pat_ava({"photo": a.pphoto}, 30) }}
+          <span class="qname">{{ a.pname }}{{ wa_icon(a.pphone, a.pname) }}{% if a.rorder %}<span class="ordn">#{{ a.rorder }}</span>{% endif %}</span>
+        </div>
+        <div class="qmeta">{{ a.sname }} · {{ a.dname }}</div>
+        <div class="qmeta">{{ a.rname or 'بدون قاعة' }} · لحد {{ t12(a.ends) }}</div>
+        {% if a.late_min and a.late_min >= late_mins %}
+        <div style="margin-top:6px"><span class="badge b-prog"><i></i>{% if a.late_min >= 120 %}متأخرة {{ a.late_min // 60 }} ساعة{% else %}متأخرة {{ a.late_min }} دقيقة{% endif %}</span></div>
+        {% endif %}
+        <div class="qacts">
+          <form method="post" action="/appointments/{{ a.id }}/status" class="grow">
+            <input type="hidden" name="status" value="arrived"><input type="hidden" name="next" value="/queue">
+            <button class="btn sm" style="width:100%">وصلت</button></form>
+          {% if a.wa_link %}<a class="mini" target="_blank" rel="noopener" href="{{ a.wa_link }}" title="رسالة تأكيد واتساب" aria-label="رسالة تأكيد واتساب">{{ ic('wa',13) }}</a>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      {% if not waiting %}<div class="small muted">مفيش مواعيد باقية</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% include '_quick_patient.html' %}
+<script>
+(function(){
+  var tb = document.getElementById('qArrived');
+  if(!tb) return;
+  function ids(){
+    var out = [], rows = tb.querySelectorAll('.qrow');
+    for(var i=0;i<rows.length;i++) out.push(parseInt(rows[i].getAttribute('data-aid'),10));
+    return out;
+  }
+  function save(){
+    fetch('/queue/reorder', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({order: ids()})}).catch(function(){});
+  }
+  var drag = null;
+  tb.addEventListener('dragstart', function(e){
+    var tr = e.target.closest('.qrow'); if(!tr) return;
+    drag = tr; tr.classList.add('qdrag');
+    try{ e.dataTransfer.setData('text/plain', tr.getAttribute('data-aid')); }catch(err){}
+  });
+  tb.addEventListener('dragend', function(){ if(drag){ drag.classList.remove('qdrag'); drag=null; } });
+  tb.addEventListener('dragover', function(e){
+    e.preventDefault();
+    var tr = e.target.closest('.qrow');
+    if(!tr || !drag || tr === drag) return;
+    var r = tr.getBoundingClientRect();
+    if(e.clientY > r.top + r.height/2) tr.parentNode.insertBefore(drag, tr.nextSibling);
+    else tr.parentNode.insertBefore(drag, tr);
+  });
+  tb.addEventListener('drop', function(e){ e.preventDefault(); save(); });
+  tb.addEventListener('click', function(e){
+    var b = e.target.closest('.qmv'); if(!b) return;
+    var tr = b.closest('.qrow'); if(!tr) return;
+    if(b.getAttribute('data-dir') === '-1'){
+      if(tr.previousElementSibling && tr.previousElementSibling.classList.contains('qrow'))
+        tr.parentNode.insertBefore(tr, tr.previousElementSibling);
+    } else {
+      if(tr.nextElementSibling && tr.nextElementSibling.classList.contains('qrow'))
+        tr.parentNode.insertBefore(tr.nextElementSibling, tr);
+    }
+    save();
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}النسخ الاحتياطي{% endblock %}
+{% block content %}
+<div class="cols">
+  <div>
+    <div class="rsec" style="margin-bottom:12px">
+  <div class="ph"><div><div class="t">النسخة التلقائية</div>
+    <div class="s">{% if auto_date %}آخر نسخة تلقائية: {{ ar_ts(auto_date) }}{% else %}لسه مفيش نسخة تلقائية{% endif %}
+      · بتتعمل مرة كل يوم أول ما حد يفتح البرنامج</div></div></div>
+</div>
+<div class="panel">
+      <div class="ph"><div><div class="t">النسخ الاحتياطي التلقائي</div><div class="s">شغال يوميًا · {{ s.backup_target }}</div></div></div>
+      <div style="padding:0 16px"><div class="rnote" style="margin:10px 0">لو حطيتي كلمة سر، كل النسخ بتتحفظ <b>مشفّرة</b> (ملف .db.enc) — ومن غير الكلمة دي مفيش حد يقدر يفتحها لو الجهاز اتسرق. سيبها فاضية لو مش عايزة تشفير.</div></div>
+      <div style="padding:12px 16px">
+        <div class="spread" style="padding:7px 0;border-bottom:1px solid var(--line2)"><span class="small muted">الموعد</span><span class="small num">كل يوم · {{ t12(s.backup_time) }}</span></div>
+        <div class="spread" style="padding:7px 0;border-bottom:1px solid var(--line2)"><span class="small muted">مجلد النسخ</span><span class="small ltr">{{ s.backup_dir or 'مجلد backups جوه البرنامج' }}</span></div>
+        <div class="spread" style="padding:7px 0;border-bottom:1px solid var(--line2)"><span class="small muted">نسخة أسبوعية على USB</span><span class="small ltr">{{ s.usb_path or 'مش محدد' }}</span></div>
+        <div class="spread" style="padding:7px 0;border-bottom:1px solid var(--line2)"><span class="small muted">مدة الاحتفاظ</span><span class="small num">آخر {{ s.backup_keep_days }} يوم</span></div>
+        <div class="spread" style="padding:7px 0"><span class="small muted">آخر نسخة</span><span class="small num">{{ last.ts[:16] if last else '—' }}</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">سجل النسخ</div><div class="s">آخر {{ rows|length }} نسخة</div></div></div>
+      <table class="tbl">
+        <thead><tr><th>التاريخ</th><th>الحجم</th><th>الحالة</th><th>الوجهة</th><th>النوع</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr><td class="small num">{{ r.ts.replace('T',' ') }}</td><td class="num small">{{ r.size_mb }} MB</td>
+          <td>{% if r.status=='ناجح' %}<span class="badge b-done"><i></i>ناجح</span>{% else %}<span class="badge b-cancel"><i></i>{{ r.status }}</span>{% endif %}</td>
+          <td class="small">{{ r.target }}</td><td class="small muted">{{ r.kind }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph"><div class="t">نسخة الآن</div></div>
+      <div style="padding:12px 16px">
+        <form method="post" action="/backup/now"><button class="btn" style="width:100%">{{ ic('save',16,'stroke="#fff"') }} نسخة احتياطية الآن</button></form>
+        <a class="btn ghost sm" href="/backup/download" style="margin-top:8px;width:100%">{{ ic('download',15) }} تنزيل نسخة من قاعدة البيانات</a>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">استعادة</div><div class="s">من مجلد النسخ</div></div></div>
+      <div style="padding:12px 16px">
+        {% for f in files[:6] %}
+        <form method="post" action="/backup/restore" style="display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line2)">
+          <input type="hidden" name="file" value="{{ f }}">
+          <span class="tiny ltr" style="flex:1">{{ f }}</span>
+          <button class="mini">استعادة</button>
+        </form>
+        {% endfor %}
+        {% if not files %}<div class="small muted">مفيش ملفات نسخ في المجلد</div>{% endif %}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div class="t">إعدادات النسخ</div></div>
+      <form method="post" action="/backup/settings" style="padding:12px 16px">
+        <label class="flabel">وقت النسخة اليومية</label><input name="backup_time" value="{{ s.backup_time }}" class="ltr">
+        <label class="flabel" style="margin-top:8px">مجلد النسخ (ممكن يكون فولدر Drive)</label>
+        <input name="backup_dir" value="{{ s.backup_dir }}" class="ltr" placeholder="C:\\Users\\...\\Google Drive\\NoorBackup">
+        <label class="flabel" style="margin-top:8px">مسار USB للنسخة الأسبوعية</label>
+        <input name="usb_path" value="{{ s.usb_path }}" class="ltr" placeholder="E:\\NoorBackup">
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">يوم النسخة الأسبوعية</label><input name="usb_day" value="{{ s.usb_day }}"></div>
+          <div><label class="flabel">وقتها</label><input name="usb_time" value="{{ s.usb_time }}" class="ltr"></div>
+        </div>
+        <button class="btn" style="width:100%;margin-top:12px">حفظ إعدادات النسخ</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

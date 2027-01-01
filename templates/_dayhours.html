@@ -1,0 +1,14 @@
+{% for i in range(7) %}
+{% set h = (edit_hours or {}).get(i) %}
+{% set _on = (h['enabled'] if h else (0 if days7[i] == off_name else 1)) %}
+{% set _f1 = ((h['from1'] if h else '') or dflt_from or '12:00') %}
+{% set _t1 = ((h['to1'] if h else '') or dflt_to or '20:00') %}
+{% set _f2 = ((h['from2'] if h else '') or '') %}
+{% set _t2 = ((h['to2'] if h else '') or '') %}
+<tr class="dayrow {{ '' if _on else 'off' }}">
+  <td class="dname">{{ days7[i] }}</td>
+  <td><label class="sw"><input type="checkbox" name="dow_on_{{ i }}" value="1" {% if _on %}checked{% endif %}><span class="sw-sl"></span></label></td>
+  <td><div class="row" dir="ltr" style="gap:5px;align-items:center"><input name="dow_from_{{ i }}" value="{{ _f1 }}" class="ltr num" inputmode="numeric" placeholder="12:00"><span class="tiny muted">–</span><input name="dow_to_{{ i }}" value="{{ _t1 }}" class="ltr num" inputmode="numeric" placeholder="20:00"></div></td>
+  <td><div class="row" style="gap:4px"><input name="dow_from2_{{ i }}" value="{{ _f2 }}" class="ltr num" inputmode="numeric" placeholder="من"><input name="dow_to2_{{ i }}" value="{{ _t2 }}" class="ltr num" inputmode="numeric" placeholder="إلى"></div></td>
+</tr>
+{% endfor %}

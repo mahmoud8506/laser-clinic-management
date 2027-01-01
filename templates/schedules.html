@@ -1,0 +1,114 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}جداول الأطباء{% endblock %}
+{% block content %}
+<div class="rhead">
+  <div><div class="rt">جداول الأطباء</div>
+    <div class="rs">{{ docs|length }} طبيبة · أيام ومواعيد العمل والخدمات{% if can_edit %} — تعديل مباشر من هنا{% endif %}</div></div>
+</div>
+{% if today_rows %}
+<div class="rsec" style="border:1.5px solid var(--rose);background:var(--rose-ll);border-radius:14px">
+  <div class="ph" style="background:transparent;border-bottom:1px dashed #E9CBD3">
+    <div><div class="t" style="color:var(--rose-d)">مواعيد اليوم — {{ today_ar }}</div>
+      <div class="s">{{ today_rows|selectattr('on')|list|length }} في الجدول · {{ today_rows|rejectattr('on')|list|length }} إجازة</div></div>
+    <span class="badge b-done"><i></i>ملخص اليوم</span>
+  </div>
+  <div class="tblwrap"><table class="tbl">
+    <thead><tr><th>الطبيبة</th><th>الحالة</th><th>من – إلى</th><th>مواعيدها</th></tr></thead>
+    <tbody>
+    {% for t in today_rows %}
+    <tr>
+      <td class="small" style="font-weight:600">{{ t.d.name }}</td>
+      <td>{% if t.state == 'off' %}<span class="badge b-cancel"><i></i>إجازة</span>
+          {% elif t.state == 'soon' %}<span class="badge b-booked"><i></i>تبدأ بعدين</span>
+          {% elif t.state == 'done' %}<span class="badge b-prog"><i></i>خلصت اليوم</span>
+          {% else %}<span class="badge b-done"><i></i>شغالة</span>{% endif %}</td>
+      <td class="small num">{{ t12(t.from) if t.from else '—' }} – {{ t12(t.to) if t.to else '—' }}</td>
+      <td class="small">
+        {% if t.appts %}<span class="num">{{ t.n }}</span>
+          <span class="tiny muted">· أولها {{ t12(t.appts[0].time) }}</span>
+        {% else %}<span class="tiny muted">مفيش مواعيد</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+{% for x in docs %}
+<div class="rsec">
+  <div class="ph">
+    <div><div class="t">{{ x.d.name }}</div>
+      <div class="s">{{ x.d.specialty }} · {{ t12(x.d.work_from) if x.d.work_from else '—' }} – {{ t12(x.d.work_to) if x.d.work_to else '—' }} · إجازة {{ x.d.off_day or '—' }}</div></div>
+    <span class="badge {{ 'b-done' if x.d.active else 'b-cancel' }}"><i></i>{{ 'نشطة' if x.d.active else 'موقوفة' }}</span>
+  </div>
+  {% if can_edit %}
+  <form method="post" action="/schedules/{{ x.d.id }}/save" style="padding:12px 16px">
+    <div class="tiny muted" style="margin-bottom:6px">أيام العمل:</div>
+    <div class="pills" style="margin-bottom:10px">
+      {% for nm in weekdays %}
+      <label class="pill" style="cursor:pointer;gap:6px">
+        <input type="checkbox" name="dow" value="{{ loop.index0 }}" style="margin:0"
+               {{ 'checked' if (x.hours.get(loop.index0) and x.hours[loop.index0].enabled) or (not x.hours and nm != x.d.off_day) }}>
+        {{ nm }}</label>
+      {% endfor %}
+    </div>
+    <div class="formrow" style="align-items:flex-end">
+      <div><label class="flabel">من</label><select name="from1" style="height:26px;border-radius:8px;border:1px solid var(--line);padding:0 4px;font-size:11px">{{ time_opts(x.d.work_from or '12:00') }}</select></div>
+      <div><label class="flabel">إلى</label><select name="to1" style="height:26px;border-radius:8px;border:1px solid var(--line);padding:0 4px;font-size:11px">{{ time_opts(x.d.work_to or '20:00') }}</select></div>
+      <div><label class="flabel">يوم الإجازة</label>
+        <select name="off_day">
+          <option value="">—</option>
+          {% for nm in weekdays %}<option value="{{ nm }}" {{ 'selected' if x.d.off_day == nm }}>{{ nm }}</option>{% endfor %}
+        </select></div>
+      {% if x.free_centers %}
+      <div><label class="flabel">إضافة مركز</label>
+        <select name="add_center"><option value="">—</option>
+          {% for c in x.free_centers %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+      {% endif %}
+      <div><button class="btn sm">حفظ الجدول</button></div>
+    </div>
+    {% if x.centers %}
+    <div class="tiny muted" style="margin:12px 0 6px">مواعيدها في كل مركز:</div>
+    <div class="tblwrap"><table class="tbl">
+      <thead><tr><th>المركز</th><th>من</th><th>إلى</th><th>إجازة</th></tr></thead>
+      <tbody>
+      {% for c in x.centers %}
+      <tr>
+        <td class="small">{{ c.cname }}</td>
+        <td><select name="c_from_{{ c.id }}" style="height:30px">{{ time_opts(c.work_from or x.d.work_from or '12:00') }}</select></td>
+        <td><select name="c_to_{{ c.id }}" style="height:30px">{{ time_opts(c.work_to or x.d.work_to or '20:00') }}</select></td>
+        <td><select name="c_off_{{ c.id }}" style="height:30px;font-size:11px">
+          <option value="">—</option>
+          {% for nm in weekdays %}<option value="{{ nm }}" {{ 'selected' if c.off_day == nm }}>{{ nm }}</option>{% endfor %}
+        </select></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% endif %}
+  </form>
+  {% else %}
+  <div style="padding:12px 16px">
+    {% if x.centers %}
+    <div class="tiny muted" style="margin-bottom:6px">مواعيدها في كل مركز:</div>
+    <div class="tblwrap"><table class="tbl">
+      <thead><tr><th>المركز</th><th>من</th><th>إلى</th><th>إجازة</th></tr></thead>
+      <tbody>
+        {% for c in x.centers %}
+        <tr><td class="small">{{ c.cname }}</td><td class="num">{{ t12(c.work_from) }}</td>
+          <td class="num">{{ t12(c.work_to) }}</td><td class="small">{{ c.off_day or '—' }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div style="padding:0 16px 14px">
+    <div class="tiny muted" style="margin:0 0 6px">الخدمات اللي بتقدمها:</div>
+    <div class="pills">
+      {% for s in x.svcs %}<span class="pill">{{ ic('star',15) }} {{ s }}</span>
+      {% else %}<span class="small muted">مفيش خدمات مسجلة</span>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

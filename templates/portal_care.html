@@ -1,0 +1,52 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تعليمات ما بعد الجلسة · {{ brand }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css', v=asset_v()) }}">
+<link rel="stylesheet" href="/font.css">
+<link rel="stylesheet" href="/theme.css"></head>
+<body><div class="phone" style="max-width:430px"><div class="screen">
+<div class="hdr"><div class="logo has-img">{{ LOGO }}</div><div class="hdr-t"><div class="c1">{{ brand }}</div><div class="c2">تعليمات ما بعد الجلسة</div></div></div>
+<div class="body">
+
+  <div class="card pad" style="margin-bottom:12px">
+    <div class="kufi" style="font-size:14px">{{ s.sname }}</div>
+    <div class="small muted">{{ day_ar(s.date) }} · {{ t12(s.time) }} · {{ s.dname }}</div>
+    <div class="small muted" style="margin-top:4px">الاسم: {{ p.name }}</div>
+  </div>
+
+  <div class="card pad" style="margin-bottom:12px;background:#fbf4f6;border:1px solid #e3cfd5">
+    <div class="kufi" style="font-size:15px;color:#8e5567;margin-bottom:6px">تعليمات ما بعد الجلسة</div>
+    {% if care %}
+      <div class="small ink2" style="font-size:13.5px;line-height:1.9;white-space:pre-line">{{ care }}</div>
+    {% else %}
+      <div class="small muted">مفيش تعليمات مكتوبة للجلسة دي — لو محتاجة أي حاجة كلمي العيادة.</div>
+    {% endif %}
+  </div>
+
+  {% if meds %}
+  <div class="sec-h"><span class="t">العلاج / الأدوية</span></div>
+  <div class="card pad" style="margin-bottom:12px">
+    {% for m in meds %}
+    <div style="padding:6px 0;{% if not loop.last %}border-bottom:1px solid #f1e6e2{% endif %}">
+      <div class="small ink2"><b>{{ loop.index }}. {{ m.name }}</b>{% if not m.in_clinic %} <span class="muted">*</span>{% endif %}</div>
+      <div class="tiny muted" style="margin-top:2px">
+        {{ [m.dose, m.freq, m.dur] | select | join(' · ') }}{% if m.usage %} — {{ m.usage }}{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    {% if meds | selectattr('in_clinic', 'equalto', false) | list %}
+    <div class="tiny muted" style="margin-top:6px">* الدوا ده بيتجاب من بره العيادة.</div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if s.next_visit_at %}
+  <div class="card pad" style="margin-bottom:12px">
+    <div class="tiny muted">الموعد القادم</div>
+    <div class="small ink2" style="margin-top:4px">{{ day_ar(s.next_visit_at) }}</div>
+  </div>
+  {% endif %}
+
+  <a class="btn ghost" href="/p/{{ token }}/s/{{ s.id }}" style="width:100%;margin-bottom:8px">تفاصيل الجلسة كاملة</a>
+  <a class="btn ghost" href="/p/{{ token }}" style="width:100%">رجوع لكل جلساتي</a>
+</div></div></div></body></html>

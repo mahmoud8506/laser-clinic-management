@@ -1,0 +1,213 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}الأطباء
+{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="ph"><div><div class="t">الأطباء</div><div class="s">{{ rows|length }} أطباء · {{ rows|selectattr('d.active','equalto',1)|list|length }} نشطين</div></div>
+    {% if is_mgr %}<a class="btn sm" href="/doctors#docform">+ طبيب جديد</a>{% endif %}</div>
+  <div class="tblwrap">
+  <table class="tbl">
+    <thead><tr><th>الطبيب</th><th>التخصص</th><th>الموبايل</th><th>العمل</th><th>جلسات الشهر</th><th>خدمات</th>{% if is_mgr %}<th>النسبة</th>{% endif %}<th>الحالة</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+      <td><div class="row" style="gap:8px">{{ doc_ava(r.d, 34) }}
+        <div><div class="tname" style="font-size:11.5px">{{ r.d.name }}</div><div class="tsub">{{ r.st.sessions }} جلسة الشهر</div></div></div></td>
+      <td class="small">{{ r.d.specialty or '—' }}</td>
+      <td class="small num ltr">{{ r.d.phone or '—' }}</td>
+      <td class="small">{{ r.hs.text }}{% if r.hs.times %}<div class="tsub">{{ r.hs.times }}</div>{% endif %}</td>
+      <td class="num">{{ r.st.sessions }}</td>
+      <td><div class="chips">{% for nm in r.svc_names[:3] %}<span class="pill on">{{ nm }}</span>{% endfor %}{% if r.svc_names|length > 3 %}<span class="pill">+{{ r.svc_names|length - 3 }}</span>{% endif %}{% if not r.svc_names %}<span class="tsub">مفيش خدمات</span>{% endif %}</div></td>
+      {% if is_mgr %}<td class="small">{{ r.st.method }}</td>{% endif %}
+      <td>{% if r.d.active %}<span class="badge b-done"><i></i>نشط</span>{% else %}<span class="badge b-cancel"><i></i>موقوف</span>{% endif %}</td>
+      <td><div class="row" style="gap:6px;flex-wrap:wrap">
+        {% if is_mgr %}<a class="mini" href="/doctors?edit={{ r.d.id }}#docform">تعديل</a>{% endif %}
+        <a class="mini" href="/doctors/{{ r.d.id }}">الملف والخدمات</a>
+        <a class="mini" href="/doctors/{{ r.d.id }}/off">غياب</a>
+        <form method="post" action="/doctors/{{ r.d.id }}/toggle" style="margin:0"
+              onsubmit="return confirm('{{ 'إيقاف' if r.d.active else 'تشغيل' }} الطبيب «{{ r.d.name }}»؟ بياناته وجلساته هتفضل زي ما هي.')">
+          <button class="mini">{{ 'إيقاف' if r.d.active else 'تشغيل' }}</button></form></div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% if is_mgr %}
+<div class="cols mt14">
+  <div>
+    <div class="panel" id="docform">
+      <div class="ph"><div><div class="t">{{ 'تعديل بيانات: ' ~ edit_row.name if edit_row else 'ملف طبيب' }}</div>
+        <div class="s">{{ 'تعديل طبيب موجود' if edit_row else 'إضافة طبيب جديد' }}</div></div>
+        {% if edit_row %}<a class="lnk" href="/doctors#docform">إلغاء التعديل</a>{% endif %}</div>
+      <form method="post" action="/doctors/save" enctype="multipart/form-data" style="padding:12px 16px">
+        {% if edit_row %}<input type="hidden" name="id" value="{{ edit_row.id }}">{% endif %}
+        <div class="row" style="gap:12px;align-items:center;margin-bottom:10px">
+          {{ doc_ava(edit_row, 56) if edit_row else doc_ava({'name': '', 'photo': ''}, 56) }}
+          <div style="flex:1">
+            <label class="flabel">صورة الطبيب (مربعة تلقائي)</label>
+            <input type="file" name="photo" accept="image/*" style="font-size:11px">
+            {% if edit_row and edit_row.photo and edit_row.photo.startswith('/') %}
+            <div class="row" style="gap:6px;margin-top:6px;align-items:center">
+              <a class="tiny" href="{{ edit_row.photo }}" target="_blank">معاينة الصورة الحالية</a>
+              <button class="mini" form="delphoto" style="color:var(--red)">حذف الصورة</button>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="formrow">
+          <div><label class="flabel">الاسم</label><input name="name" required value="{{ edit_row.name if edit_row else '' }}"></div>
+          <div><label class="flabel">التخصص</label><input name="specialty" value="{{ edit_row.specialty if edit_row else '' }}"></div>
+        </div>
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">الموبايل</label><input name="phone" class="ltr" value="{{ edit_row.phone if edit_row else '' }}"></div>
+          <div><label class="flabel">مدة الجلسة (دقيقة)</label><input name="session_minutes" value="{{ edit_row.session_minutes if edit_row else 45 }}" class="num"></div>
+        </div>
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">النوع (بيتحكم في صياغة الكلام)</label>
+            <select name="gender"><option value="female" {{ 'selected' if edit_row and edit_row.gender != 'male' }}>طبيبة</option>
+              <option value="male" {{ 'selected' if edit_row and edit_row.gender == 'male' }}>طبيب</option></select></div>
+          <div><label class="flabel">الحالة</label>
+            <select name="active"><option value="1" {{ 'selected' if not edit_row or edit_row.active }}>نشط</option>
+              <option value="" {{ 'selected' if edit_row and not edit_row.active }}>موقوف</option></select></div>
+        </div>
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">طريقة الحساب</label><select name="share_type">
+            <option value="percent" {{ 'selected' if not edit_row or edit_row.share_type == 'percent' }}>نسبة</option>
+            <option value="fixed" {{ 'selected' if edit_row and edit_row.share_type == 'fixed' }}>مبلغ ثابت</option></select></div>
+          <div><label class="flabel">القيمة</label><input name="share_value" value="{{ edit_row.share_value if edit_row else 30 }}" class="num"></div>
+        </div>
+        <input type="hidden" name="work_from" value="{{ (edit_row.work_from if edit_row else '12:00') or '12:00' }}">
+        <input type="hidden" name="work_to" value="{{ (edit_row.work_to if edit_row else '20:00') or '20:00' }}">
+        <input type="hidden" name="work_from2" value="{{ (edit_row.work_from2 if edit_row else '') or '' }}">
+        <input type="hidden" name="work_to2" value="{{ (edit_row.work_to2 if edit_row else '') or '' }}">
+
+        <div class="kufi" style="font-size:12.5px;margin:14px 0 4px">أيام العمل والمواعيد</div>
+        <div class="tiny muted" style="margin-bottom:8px">اقفلي اليوم اللي مش بتشتغل فيه — اليوم المقفول مش هيتعرض في الحجز خالص.</div>
+        <div class="tblwrap">
+        <table class="tbl daytbl">
+          <thead><tr><th>اليوم</th><th>شغال</th><th>المواعيد</th><th>مسائية (اختياري)</th></tr></thead>
+          <tbody>
+          {% set edit_hours = edit_hours %}
+          {% set off_name = (edit_row.off_day if edit_row else 'الجمعة') or '' %}
+          {% set dflt_from = (edit_row.work_from if edit_row else '12:00') or '12:00' %}
+          {% set dflt_to = (edit_row.work_to if edit_row else '20:00') or '20:00' %}
+          {% include '_dayhours.html' %}
+          </tbody>
+        </table>
+        </div>
+
+        <div class="kufi" style="font-size:12.5px;margin:14px 0 4px">خدمات الطبيبة</div>
+        <div class="tiny muted" style="margin-bottom:8px">الخدمة اللي مش مختارة هنا الطبيبة مش هتظهر كخيار فيها في الحجز.</div>
+        <input type="hidden" name="services_present" value="1">
+        <div id="svcPick">
+          {% for g in svc_groups %}
+          <div class="svcgrp" data-dept="{{ g.id }}">
+            <div class="svcgrp-h">{{ g.name }}</div>
+            <div class="svcgrid">
+              {% for s in g['items'] %}
+              {% set _sh = edit_share.get(s.id) if edit_share else None %}
+              <div class="svcrow">
+                <label class="svcchk"><input type="checkbox" name="service_id" value="{{ s.id }}" {% if s.id in edit_svcs %}checked{% endif %}><span>{{ s.name }}</span><i>{{ s.minutes }} د</i></label>
+                {% if is_mgr %}
+                <div class="svcshare">
+                  <select name="share_type_{{ s.id }}" title="نوع نصيب الطبيبة في الخدمة دي">
+                    <option value="">النسبة العامة</option>
+                    <option value="percent" {{ 'selected' if _sh and _sh[0] == 'percent' }}>نسبة %</option>
+                    <option value="amount" {{ 'selected' if _sh and _sh[0] == 'amount' }}>مبلغ ثابت</option>
+                  </select>
+                  <input name="share_value_{{ s.id }}" class="num" inputmode="decimal"
+                         value="{{ ('' if not _sh else (fmt(_sh[1]) if _sh[0] == 'amount' else _sh[1]|round(2))) }}" placeholder="—">
+                </div>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="qadd">
+          <div class="tiny muted" style="margin:10px 0 4px">مش لاقية خدمة؟ ضيفيها هنا وهتتحفظ في قايمة الخدمات كمان:</div>
+          <div class="qadd-row">
+            <input id="qname" placeholder="اسم الخدمة">
+            <select id="qdept">{% for dp in depts_list %}<option value="{{ dp.id }}">{{ dp.name }}</option>{% endfor %}</select>
+            <input id="qprice" placeholder="السعر" class="ltr num" inputmode="decimal">
+            <input id="qminutes" placeholder="دقيقة" class="ltr num" inputmode="numeric" value="30">
+            <button type="button" class="btn ghost sm" id="qaddBtn">+ إضافة</button>
+          </div>
+          <div class="tiny" id="qmsg" style="margin-top:4px"></div>
+        </div>
+        <button class="btn" style="width:100%;margin-top:12px">{{ 'حفظ التعديلات' if edit_row else 'حفظ بيانات الطبيب' }}</button>
+      </form>
+      {% if edit_row and edit_row.photo and edit_row.photo.startswith('/') %}
+      <form id="delphoto" method="post" action="/doctors/{{ edit_row.id }}/photo/delete">
+        <input type="hidden" name="next" value="/doctors?edit={{ edit_row.id }}#docform">
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph"><div class="t">النسبة والمستحقات</div></div>
+      <div style="padding:12px 16px" class="small ink2">
+        النسبة اللي بتتحدد هنا هي الافتراضية لكل جلسات الطبيب، والمدير يقدر يستبدلها بمبلغ ثابت.
+        الحساب: (السعر − المستهلكات) × النسبة، بعد خصم الفاتورة إن وجد.
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function dim(tr){
+    var on = tr.querySelector('input[type=checkbox]').checked;
+    tr.classList.toggle('off', !on);
+  }
+  var rows = document.querySelectorAll('.dayrow');
+  for(var i=0;i<rows.length;i++){
+    (function(tr){
+      var cb = tr.querySelector('input[type=checkbox]');
+      if(cb) cb.addEventListener('change', function(){ dim(tr); });
+      dim(tr);
+    })(rows[i]);
+  }
+  var btn = $('qaddBtn');
+  if(!btn) return;
+  btn.addEventListener('click', function(){
+    var nm = ($('qname').value || '').trim();
+    var msg = $('qmsg');
+    if(!nm){ msg.style.color = '#B95252'; msg.textContent = 'اكتب اسم الخدمة الأول'; return; }
+    var fd = new FormData();
+    fd.append('name', nm);
+    fd.append('department_id', $('qdept').value);
+    fd.append('price', $('qprice').value || '0');
+    fd.append('minutes', $('qminutes').value || '30');
+    btn.disabled = true;
+    fetch('/services/quick-add', {method:'POST', body:fd})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        btn.disabled = false;
+        if(!d.ok){ msg.style.color = '#B95252'; msg.textContent = d.err || 'ماحصلش'; return; }
+        var grp = document.querySelector('.svcgrp[data-dept="' + d.dept_id + '"]');
+        var pick = $('svcPick');
+        if(!grp){
+          grp = document.createElement('div');
+          grp.className = 'svcgrp';
+          grp.setAttribute('data-dept', d.dept_id);
+          grp.innerHTML = '<div class="svcgrp-h">' + d.dept_name + '</div><div class="svcgrid"></div>';
+          pick.appendChild(grp);
+        }
+        var lab = document.createElement('label');
+        lab.className = 'svcchk';
+        lab.innerHTML = '<input type="checkbox" name="service_id" value="' + d.id + '" checked><span>' + d.name + '</span><i>' + d.minutes + ' د</i>';
+        grp.querySelector('.svcgrid').appendChild(lab);
+        $('qname').value = ''; $('qprice').value = '';
+        msg.style.color = '#3F7A57';
+        msg.textContent = 'اتضافت «' + d.name + '» واتاختارت — اضغطي حفظ في آخر الفورم.';
+      })
+      .catch(function(){ btn.disabled = false; msg.style.color = '#B95252'; msg.textContent = 'ماحصلش — جربي تاني'; });
+  });
+})();
+</script>
+{% endblock %}

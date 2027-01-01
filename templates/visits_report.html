@@ -1,0 +1,38 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}تقرير الزيارات{% endblock %}
+{% block content %}
+<div class="panel" style="margin-bottom:14px">
+  <div class="ph"><div><div class="t">تقرير الزيارات</div>
+    <div class="s">{{ d.label }} · {{ d.total }} زيارة · حالة محوّلة من طبيب {{ d.referrals }} · متابعة {{ d.followups }}</div></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+      <a class="mini {{ 'go' if p=='day' }}" href="/reports/visits?p=day&src={{ src }}">يوم</a>
+      <a class="mini {{ 'go' if p=='month' }}" href="/reports/visits?p=month&src={{ src }}">شهر</a>
+      <form method="get" action="/reports/visits" style="display:flex;gap:4px;align-items:center;margin:0">
+        <input type="hidden" name="p" value="custom"><input type="hidden" name="src" value="{{ src }}">
+        <input type="date" name="from" value="{{ frm }}" class="num" style="height:28px;border-radius:8px;border:1px solid var(--line);padding:0 6px;font-size:11px">
+        <input type="date" name="to" value="{{ to }}" class="num" style="height:28px;border-radius:8px;border:1px solid var(--line);padding:0 6px;font-size:11px">
+        <button class="mini">مدى</button>
+      </form>
+      <a class="mini {{ 'go' if src=='referral' }}" href="/reports/visits?p={{ p }}&from={{ frm }}&to={{ to }}&src=referral">حالة محوّلة من طبيب</a>
+      <a class="mini {{ 'go' if src=='followup' }}" href="/reports/visits?p={{ p }}&from={{ frm }}&to={{ to }}&src=followup">متابعة</a>
+      <a class="mini" href="/reports/visits?p={{ p }}&from={{ frm }}&to={{ to }}">الكل</a>
+      <a class="mini" href="/ref-doctors">الأطباء المحوّلون</a>
+      <a class="mini" href="/reports/visits.xlsx?p={{ p }}&from={{ frm }}&to={{ to }}&src={{ src }}">Excel</a>
+    </div></div>
+  <div class="tblwrap"><table class="tbl">
+    <thead><tr><th>التاريخ</th><th>الوقت</th><th>المريضة</th><th>الخدمة</th><th>الطبيبة</th><th>مصدر الحالة</th><th>الطبيب المحوّل</th><th>نسبته</th><th>السعر</th></tr></thead>
+    <tbody>
+    {% for r in d.rows %}
+    <tr><td class="small num">{{ day_ar(r.date) }}</td>
+      <td class="small num">{{ t12(r.time) if r.time else '—' }}</td>
+      <td class="small"><a href="/patients/{{ r.pcode and '' or '' }}">{{ r.pname }}</a></td>
+      <td class="small">{{ r.sname }}</td>
+      <td class="small">{{ r.dname or '—' }}</td>
+      <td class="small">{% if (r.source or '') == 'referral' %}<span style="color:var(--rose-d);font-weight:600">حالة محوّلة من طبيب</span>{% else %}متابعة بالمركز{% endif %}</td>
+      <td class="small muted">{{ r.source_doctor or '—' }}</td>
+      <td class="num">{% if r.share_override %}{{ '%g'|format(r.share_override) }}%{% else %}—{% endif %}</td>
+      <td class="num">{{ fmt(r.price) }}</td></tr>
+    {% endfor %}
+    {% if not d.rows %}<tr><td colspan="9" class="small muted" style="text-align:center;padding:14px">مفيش زيارات في الفترة دي</td></tr>{% endif %}
+    </tbody></table></div>
+</div>
+{% endblock %}

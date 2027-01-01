@@ -1,0 +1,24 @@
+# قاعدة البيانات المحلية وملفاتها المؤقتة — لا تُرفع أبدًا
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+backups/
+instance/
+
+# أسرار/إعدادات محلية
+.env
+desktop.log
+
+# بيئات التشغيل
+.venv/
+venv/
+wheels/
+
+# مخرجات بايثون
+__pycache__/
+*.py[cod]
+
+# مخرجات مولّدة أثناء التشغيل (وصفات/إيصالات)
+static/prescriptions/*
+static/receipts/*

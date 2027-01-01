@@ -1,0 +1,19 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}قائمة الانتظار{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="ph"><div><div class="t">قائمة الانتظار</div><div class="s">{{ rows|length }} طلب · {{ rows|selectattr('status','equalto','waiting')|list|length }} مستني</div></div></div>
+  <table class="tbl">
+    <thead><tr><th>المريضة</th><th>الطبيب/الطبيبة</th><th>الخدمة</th><th>اليوم المطلوب</th><th>الحالة</th><th>تاريخ الطلب</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td class="tname" style="font-size:11.5px">{{ r.pname }}{{ wa_icon(r.pphone, r.pname) }}</td>
+      <td class="small">{{ r.dname or 'أي طبيبة' }}</td><td class="small">{{ r.sname or '—' }}</td>
+      <td class="small num">{{ r.date }}</td>
+      <td>{% if r.status=='waiting' %}<span class="badge b-arrived"><i></i>مستني</span>{% else %}<span class="badge b-done"><i></i>تم الإبلاغ</span>{% endif %}</td>
+      <td class="tiny muted">{{ r.created_at[:16] }}</td></tr>
+    {% endfor %}
+    {% if not rows %}<tr><td colspan="6" class="small muted" style="text-align:center;padding:18px">مفيش طلبات في الانتظار</td></tr>{% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

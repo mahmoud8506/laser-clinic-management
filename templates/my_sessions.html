@@ -1,0 +1,21 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}جلساتي{% endblock %}
+{% block content %}
+{% include '_docchips.html' %}
+<div class="panel">
+  <div class="ph"><div><div class="t">جلساتي السابقة</div><div class="s">{{ month_n }} جلسة في {{ month }} · آخر {{ rows|length }}</div></div>
+    <a class="btn sm" href="/session/new">تسجيل جلسة</a></div>
+  <table class="tbl">
+    <thead><tr><th>التاريخ</th><th>المريضة</th><th>الخدمة</th><th>ملاحظات</th><th></th></tr></thead>
+    <tbody>
+    {% for s in rows %}
+    <tr><td class="small num">{{ day_ar(s.date) }}</td>
+      <td class="tname" style="font-size:11.5px">{{ s.pname }}</td>
+      <td class="small">{{ s.sname }}</td>
+      <td class="small muted">{{ (s.notes or s.report or '—')[:70] }}</td>
+      <td><a class="mini" href="/sessions/{{ s.id }}/report">تقرير</a></td></tr>
+    {% endfor %}
+    {% if not rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:18px">مفيش جلسات مسجلة</td></tr>{% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

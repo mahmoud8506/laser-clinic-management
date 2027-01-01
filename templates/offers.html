@@ -1,0 +1,227 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}العروض والمناسبات{% endblock %}
+{% block content %}
+<style>
+.ofhead{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.ofhead .rt{font-size:17px;font-weight:700}
+.ofhead .rs{font-size:11px;color:var(--muted);margin-top:3px}
+.ofhead .racts{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+.ofwrap{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.oftbl{width:100%;border-collapse:collapse}
+.oftbl th{font-size:10.5px;color:var(--muted);font-weight:600;text-align:start;padding:10px 12px;border-bottom:1px solid var(--line2);white-space:nowrap}
+.oftbl td{padding:9px 12px;border-bottom:1px solid var(--line2);font-size:11.5px;vertical-align:middle}
+.oftbl tr:last-child td{border-bottom:0}
+.ofname{font-size:12px;font-weight:600;line-height:1.5}
+.ofnote{font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.5}
+.ofdate{font-size:11px;color:var(--ink2);white-space:nowrap}
+.ofprice{display:flex;align-items:baseline;gap:6px;flex-wrap:nowrap;white-space:nowrap}
+.ofold{color:var(--muted);text-decoration:line-through;font-size:11px}
+.ofnew{font-weight:700;font-size:12px}
+.offree{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#2F7D57;
+        background:#EAF5EF;border:1px solid #D5EADF;border-radius:999px;padding:3px 10px}
+.ofpct{font-size:10px;background:var(--rose-ll);color:var(--rose-d);border:1px solid var(--line2);
+       border-radius:999px;padding:2px 8px}
+.ofacts{display:flex;align-items:center;gap:6px;justify-content:flex-start}
+.ofstatm{display:none}
+.iconbtn{width:32px;height:32px;min-width:32px;border:1px solid var(--line);border-radius:9px;background:#fff;
+         display:inline-flex;align-items:center;justify-content:center;color:var(--ink2);cursor:pointer;padding:0}
+.iconbtn:hover{background:var(--rose_ll);border-color:var(--line)}
+.iconbtn.red{color:var(--red)}
+@media (max-width:520px){.iconbtn{width:36px;height:36px;min-width:36px}}
+.ofeditrow td{background:var(--rose_ll);border-bottom:1px solid var(--line2)}
+.ofedit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px}
+.ofedit .full{grid-column:1/-1}
+.ofedit label{display:block;font-size:10.5px;color:var(--muted);margin-bottom:3px}
+.ofedit input,.ofedit select{width:100%;height:32px;border:1px solid var(--line);border-radius:9px;
+        background:#fff;font-family:inherit;font-size:11.5px;padding:0 8px}
+.ofedit .savebar{grid-column:1/-1;display:flex;gap:6px;margin-top:2px}
+@media (max-width:700px){
+  .oftbl thead{display:none}
+  .oftbl tr{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;
+            padding:11px 12px;border-bottom:1px solid var(--line2);position:relative}
+  .oftbl td{border:0;padding:0}
+  .oftbl td:nth-child(1){grid-column:1;grid-row:1}
+  .oftbl td:nth-child(2){grid-column:1;font-size:11px;color:var(--muted)}
+  .oftbl td:nth-child(5){display:none}
+  .ofstatm{display:block;margin-bottom:5px}
+  .ofstatm .badge{height:20px}
+  .oftbl td:nth-child(3){grid-column:1/-1;margin-top:2px}
+  .oftbl td:nth-child(4){grid-column:1/-1;margin-top:4px}
+  .oftbl td:nth-child(6){grid-column:1/-1;margin-top:9px}
+  .oftbl tr.ofeditrow{display:block;padding:0}
+  .oftbl tr[hidden],.oftbl tr.ofeditrow[hidden]{display:none}
+  .oftbl tr.ofeditrow td{display:block}
+  .ofacts{gap:8px}
+}
+@media (max-width:760px){.ofedit{grid-template-columns:1fr 1fr}}
+@media (max-width:480px){.ofedit{grid-template-columns:1fr}}
+.ofnew{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.ofnew[hidden]{display:none}
+.ofnewhead{padding:11px 13px;border-bottom:1px solid var(--line2);background:var(--rose_ll)}
+.ofnewhead .t{font-size:12px;font-weight:700}
+.ofnewhead .s{font-size:10.5px;color:var(--muted);margin-top:3px}
+.ofnewbody{padding:12px 13px}
+.ofnewgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ofnewgrid .full{grid-column:1/-1}
+.ofnewgrid label{display:block;font-size:10.5px;color:var(--muted);margin-bottom:3px}
+.ofnewgrid input,.ofnewgrid select{width:100%;height:34px;border:1px solid var(--line);border-radius:9px;
+        background:#fff;font-family:inherit;font-size:12px;padding:0 9px}
+@media (max-width:520px){.ofnewgrid{grid-template-columns:1fr}}
+.occalist{display:flex;flex-direction:column;gap:8px;padding:12px 13px}
+.occa{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:11px;padding:9px 11px;background:#fff}
+.occadate{font-size:10.5px;font-weight:700;color:var(--rose_d);background:var(--rose_ll);border-radius:8px;padding:4px 9px;white-space:nowrap}
+.occtxt{font-size:11.5px;color:var(--ink2)}
+.occhint{font-size:10.5px;color:var(--muted);padding:0 13px 12px;line-height:1.8}
+</style>
+
+<div class="ofhead">
+  <div>
+    <div class="rt">العروض والمناسبات</div>
+    <div class="rs">{{ rows|length }} عرض · {{ rows|selectattr('status','equalto','نشط')|list|length }} نشط · {{ rows|selectattr('status','equalto','مسودة')|list|length }} مسودة</div>
+  </div>
+  {% if user.role == 'manager' %}
+  <div class="racts"><button type="button" class="btn sm" id="newOfferBtn">{{ ic('plus',15) }} عرض جديد</button></div>
+  {% endif %}
+</div>
+
+{% if user.role == 'manager' %}
+<div class="ofnew" id="newOfferBox"{% if not request.args.get('new') %} hidden{% endif %}>
+  <div class="ofnewhead"><div class="t">عرض جديد</div><div class="s">النسبة هي اللي بتحسب السعر بعد الخصم</div></div>
+  <form method="post" action="/offers/new" class="ofnewbody">
+    <div class="ofnewgrid">
+      <div class="full"><label>عنوان العرض</label><input name="title" placeholder="مثال: خصم 20% على الليزر" required></div>
+      <div><label>الخدمة</label>
+        <select name="service_id"><option value="">كل الخدمات</option>
+          {% for s in services %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select></div>
+      <div><label>الحالة</label><select name="status"><option>نشط</option><option>مسودة</option></select></div>
+      <div><label>من تاريخ</label><input name="from_date" type="date" required></div>
+      <div><label>إلى تاريخ</label><input name="to_date" type="date" required></div>
+      <div><label>نسبة الخصم %</label><input name="percent" class="num" placeholder="20"></div>
+      <div><label>نص الخصم (بيظهر للمريضة)</label><input name="discount" placeholder="خصم 20%"></div>
+      <div class="full"><label>ملاحظة داخلية (اختياري)</label><input name="note" placeholder="مثال: للحجز المسبق فقط"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn sm">إضافة العرض</button>
+      <button type="button" class="btn sm gray" id="newOfferCancel">إلغاء</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="cols">
+  <div>
+    <div class="ofwrap">
+      <table class="oftbl">
+        <thead><tr><th>العرض</th><th>الخدمة</th><th>الفترة</th><th>السعر</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+        {% for o in rows %}
+        <tr>
+          <td><div class="ofstatm">{% if o.status=='نشط' %}<span class="badge b-done"><i></i>نشط</span>{% elif o.status=='مسودة' %}<span class="badge b-arrived"><i></i>مسودة</span>{% else %}<span class="badge b-cancel"><i></i>منتهي</span>{% endif %}</div><div class="ofname">{{ o.title }}</div>{% if o.note %}<div class="ofnote">{{ o.note }}</div>{% endif %}</td>
+          <td class="small">{{ o.sname or 'كل الخدمات' }}</td>
+          <td class="ofdate">{{ date_period(o.from_date, o.to_date) }}</td>
+          <td>
+            {% set pr = offer_calc(o) %}
+            {% if pr and pr.after <= 0 %}
+              <span class="offree">{{ ic('gift',13) }} مجانًا</span>
+            {% elif pr %}
+              <div class="ofprice"><span class="ofnew num">{{ fmt(pr.after) }} {{ currency }}</span>
+                <span class="ofold">{{ fmt(pr.before) }}</span></div>
+              <span class="ofpct">خصم {{ pr.pct }}%</span>
+            {% else %}
+              <span class="tiny muted">{{ o.discount or '—' }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if o.status=='نشط' %}<span class="badge b-done"><i></i>نشط</span>
+            {% elif o.status=='مسودة' %}<span class="badge b-arrived"><i></i>مسودة</span>
+            {% else %}<span class="badge b-cancel"><i></i>منتهي</span>{% endif %}
+          </td>
+          <td>
+            <div class="ofacts">
+              <a class="iconbtn" href="/offers/{{ o.id }}/send" title="إرسال واتساب" aria-label="إرسال واتساب">{{ ic('wa',15) }}</a>
+              {% if user.role == 'manager' %}
+              <button type="button" class="iconbtn" data-editrow="edit{{ o.id }}" title="تعديل العرض" aria-label="تعديل العرض">{{ ic('edit',15) }}</button>
+              <form method="post" action="/offers/{{ o.id }}/status" style="margin:0">
+                <input type="hidden" name="status" value="{{ 'منتهي' if o.status=='نشط' else 'نشط' }}">
+                <button class="iconbtn" title="{{ 'إيقاف العرض' if o.status=='نشط' else 'تنشيط العرض' }}"
+                        aria-label="{{ 'إيقاف العرض' if o.status=='نشط' else 'تنشيط العرض' }}">{{ ic('lock',15) if o.status=='نشط' else ic('play',15) }}</button>
+              </form>
+              <form method="post" action="/offers/{{ o.id }}/delete" style="margin:0"
+                    onsubmit="return confirm('متأكد من حذف العرض «{{ o.title }}»؟')">
+                <button class="iconbtn red" title="حذف العرض" aria-label="حذف العرض">{{ ic('trash',15) }}</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% if user.role == 'manager' %}
+        <tr class="ofeditrow" id="edit{{ o.id }}" hidden><td colspan="6">
+          <form method="post" action="/offers/{{ o.id }}/save" class="ofedit">
+            <div class="full"><label>عنوان العرض</label><input name="title" value="{{ o.title }}"></div>
+            <div><label>الخدمة</label>
+              <select name="service_id"><option value="">كل الخدمات</option>
+                {% for s in services %}<option value="{{ s.id }}" {{ 'selected' if o.service_id==s.id }}>{{ s.name }}</option>{% endfor %}
+              </select></div>
+            <div><label>من تاريخ</label><input name="from_date" type="date" value="{{ o.from_date }}"></div>
+            <div><label>إلى تاريخ</label><input name="to_date" type="date" value="{{ o.to_date }}"></div>
+            <div><label>نسبة الخصم %</label><input name="percent" value="{{ o.percent|int }}" class="num"></div>
+            <div><label>نص الخصم</label><input name="discount" value="{{ o.discount }}"></div>
+            <div><label>الحالة</label>
+              <select name="status">
+                <option value="نشط" {{ 'selected' if o.status=='نشط' }}>نشط</option>
+                <option value="مسودة" {{ 'selected' if o.status=='مسودة' }}>مسودة</option>
+                <option value="منتهي" {{ 'selected' if o.status=='منتهي' }}>منتهي</option>
+              </select></div>
+            <div class="full"><label>ملاحظة</label><input name="note" value="{{ o.note }}"></div>
+            <div class="savebar">
+              <button class="btn sm">حفظ التعديلات</button>
+              <button type="button" class="btn sm gray" data-closerow="edit{{ o.id }}">إلغاء</button>
+            </div>
+          </form>
+        </td></tr>
+        {% endif %}
+        {% else %}
+        <tr><td colspan="6" class="small muted" style="text-align:center;padding:16px">مفيش عروض لسه</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    <div class="ofwrap">
+      <div class="ofnewhead"><div class="t">المناسبات والثيمات</div><div class="s">قائمة مناسبات ثابتة للاسترشاد</div></div>
+      <div class="occalist">
+        <div class="occa"><span class="occadate">14 فبراير</span><span class="occtxt">عيد الحب — خصم 15% على الليزر</span></div>
+        <div class="occa"><span class="occadate">1 مارس</span><span class="occtxt">رمضان — مواعيد بعد الإفطار</span></div>
+        <div class="occa"><span class="occadate">21 مارس</span><span class="occtxt">عيد الأم — باقة هدية</span></div>
+      </div>
+      <div class="occhint">المناسبات دي للاسترشاد بس — لو عايز عرض على مناسبة، اعمل عرض جديد وحدّد الفترة بنفسه.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var nb = document.getElementById('newOfferBtn'), box = document.getElementById('newOfferBox');
+  if (nb && box) nb.addEventListener('click', function(){
+    box.hidden = !box.hidden;
+    if (!box.hidden) box.scrollIntoView({behavior:'smooth', block:'nearest'});
+  });
+  var nc = document.getElementById('newOfferCancel');
+  if (nc && box) nc.addEventListener('click', function(){ box.hidden = true; });
+  document.querySelectorAll('[data-editrow]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var r = document.getElementById(b.getAttribute('data-editrow'));
+      if (r) r.hidden = !r.hidden;
+    });
+  });
+  document.querySelectorAll('[data-closerow]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var r = document.getElementById(b.getAttribute('data-closerow'));
+      if (r) r.hidden = true;
+    });
+  });
+})();
+</script>
+{% endblock %}

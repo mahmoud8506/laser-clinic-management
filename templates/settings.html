@@ -1,0 +1,344 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}الإعدادات{% endblock %}
+{% block content %}
+<div class="cols">
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">صفحة التعريف (landing)</div>
+        <div class="s">الصفحة اللي المريضة بتشوفها قبل الحجز</div></div>
+        <a class="lnk" href="/landing/settings">تعديل المحتوى (نصوص وصور) ←</a></div>
+      <form method="post" action="/settings/landing-prices" style="padding:12px 16px">
+        <div class="formrow" style="align-items:center">
+          <div>
+            <label class="flabel" style="margin:0">أسعار الجلسات على الصفحة التعريفية</label>
+            <div class="tiny muted" style="margin-top:4px">الصفحة بتعرض اسم الخدمة والمدة بس. لو علّمت هنا، السعر بيظهر جنب كل خدمة. مقفول افتراضيًا.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;justify-content:flex-end">
+            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer;white-space:nowrap">
+              <input type="checkbox" name="landing_show_prices" value="1" {% if show_prices %}checked{% endif %} style="width:16px;height:16px;margin:0">
+              <span>إظهار الأسعار</span></label>
+            <button class="btn sm" type="submit">حفظ</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><div><div class="t">بيانات المركز والرسائل</div></div>
+        <div style="display:flex;gap:10px"><a class="lnk" href="/settings/messages">نصوص الرسائل ←</a><a class="lnk" href="/landing/settings">إعدادات الصفحة التعريفية ←</a></div></div>
+      <form method="post" action="/settings/save" style="padding:12px 16px">
+        <div class="tiny muted" style="margin-bottom:8px">اسم المركز بيتغيّر من صفحة <a class="lnk" href="/centers">المراكز</a>.</div>
+        <label class="flabel">تعليمات عامة بعد الجلسة (بتطلع في ورقة التعليمات المطبوعة)</label>
+        <textarea name="s_aftercare_general" style="min-height:64px;font-size:11.5px">{{ s.aftercare_general or '' }}</textarea>
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">أقصى عدد حجوزات في اليوم</label><input name="s_day_capacity" value="{{ s.day_capacity or 40 }}" class="num"></div>
+          <div><label class="flabel">مدة حجز الميعاد (دقيقة) قبل التأكيد</label><input name="s_hold_minutes" value="{{ s.hold_minutes or 10 }}" class="num"></div>
+        </div>
+        <label class="flabel" style="margin-top:8px">عنوان المركز (بيظهر للمريضة في صفحة الدخول والفوتر والكارت)</label>
+        <input name="s_center_address" value="{{ s.center_address or '' }}" placeholder="أعلى وكالة أبو رية، المنصورة">
+        <label class="flabel" style="margin-top:8px">أرقام تليفون المركز (تظهر في صفحة الدخول — افصل بينهم بفاصلة)</label>
+        <input name="s_center_phones" value="{{ s.center_phones }}" class="ltr" placeholder="0100 555 0198, 0100 555 0211">
+        <label class="flabel" style="margin-top:8px">رقم واتساب المركز</label><input name="s_whatsapp" value="{{ s.whatsapp }}" class="ltr">
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">تذكير قبل الموعد (ساعة)</label><input name="s_reminder_hours" value="{{ s.reminder_hours }}" class="num"></div>
+          <div><label class="flabel">تنبيه تأخر المريضة (دقيقة)</label><input name="s_late_alert_minutes" value="{{ s.late_alert_minutes or 15 }}" class="num">
+            <div class="tiny muted" style="margin-top:3px">بعد كده يطلع تنبيه في الجرس وبادج على كارت الطابور.</div></div>
+          <div><label class="flabel">متابعة التأكيد قبل الموعد (ساعة)</label><input name="s_confirm_hours" value="{{ s.confirm_hours or 24 }}" class="num"></div>
+          <div><label class="flabel">مدة الجلسة الافتراضية</label><input name="s_session_minutes" value="{{ s.session_minutes }}" class="num"></div>
+        </div>
+        <label class="flabel" style="margin-top:8px">أقصى خصم تقدر السكرتيرة تعمله ({{ currency }}) — فوقه محتاجة كود المدير</label>
+        <input name="s_secretary_max_discount" value="{{ s.secretary_max_discount or 0 }}" class="num">
+        <label class="flabel" style="margin-top:8px">عنوان السيرفر للـQR (IP الجهاز)</label>
+        <input name="s_public_base" value="{{ s.public_base }}" class="ltr" placeholder="http://192.168.1.20:5055">
+        <button class="btn" style="width:100%;margin-top:12px">حفظ الإعدادات</button>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">إيميلات المريضات (SMTP)</div><div class="s">{{ 'شغال' if s.email_enabled=='1' else 'مقفول' }}</div></div></div>
+      <form method="post" action="/email/settings" style="padding:12px 16px">
+        <div class="formrow">
+          <div><label class="flabel">السيرفر</label><input name="smtp_host" value="{{ s.smtp_host }}" class="ltr"></div>
+          <div><label class="flabel">البورت</label><input name="smtp_port" value="{{ s.smtp_port }}" class="ltr"></div>
+        </div>
+        <label class="flabel" style="margin-top:8px">إيميل المركز (Gmail)</label>
+        <input name="smtp_user" value="{{ s.smtp_user }}" class="ltr" placeholder="noor.laser.center@gmail.com">
+        <label class="flabel" style="margin-top:8px">إيميل الإدارة (تنبيهات المخزون — ممكن أكتر من عنوان بفاصلة)</label>
+        <input name="alert_emails" value="{{ s.alert_emails }}" class="ltr" placeholder="owner@example.com, manager@example.com">
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">التشفير</label>
+            <select name="smtp_tls"><option value="ssl" {{ 'selected' if s.smtp_tls != 'starttls' }}>SSL (465)</option>
+              <option value="starttls" {{ 'selected' if s.smtp_tls == 'starttls' }}>TLS / STARTTLS (587)</option></select></div>
+          <div><label class="flabel">تنبيهات المخزون</label>
+            <select name="stock_alert_on"><option value="1" {{ 'selected' if s.stock_alert_on != '0' }}>شغالة</option>
+              <option value="0" {{ 'selected' if s.stock_alert_on == '0' }}>مقفولة</option></select></div>
+        </div>
+        <label class="flabel" style="margin-top:8px">App Password (16 حرف من Google)</label>
+        <input name="smtp_pass" type="password" class="ltr" placeholder="اتركه فاضي لو مش عايز تغيّره">
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">اسم المرسل</label><input name="smtp_from" value="{{ s.smtp_from }}" class="ltr"></div>
+          <div><label class="flabel">التشغيل</label><select name="email_enabled"><option value="1" {{ 'selected' if s.email_enabled=='1' }}>شغال</option><option value="0" {{ 'selected' if s.email_enabled!='1' }}>مقفول</option></select></div>
+        </div>
+        <button class="btn" style="width:100%;margin-top:10px">حفظ إعدادات الإيميل</button>
+      </form>
+      <form method="post" action="/email/test" style="padding:0 16px 14px;display:flex;gap:6px">
+        <input name="to" placeholder="إيميل للتجربة" class="ltr" style="height:34px">
+        <button class="btn ghost sm">تجربة</button>
+      </form>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">شعار المركز</div><div class="s">بيظهر في صفحة الدخول والهيدر والكارت والتقارير</div></div></div>
+      <div style="padding:12px 16px">
+        <div class="row" style="gap:10px;margin-bottom:10px">
+          <div class="logo" style="width:52px;height:52px">{{ LOGO }}</div>
+          <div class="small muted">لو مرفعتش شعار، بيظهر الشكل الافتراضي (النجمة).</div>
+        </div>
+        <form method="post" action="/settings/logo" enctype="multipart/form-data">
+          <input type="file" name="logo" accept=".png,.jpg,.jpeg,.svg,.webp" style="height:36px;padding:6px">
+          <button class="btn ghost sm" style="width:100%;margin-top:8px">رفع الشعار</button>
+        </form>
+        <form method="post" action="/settings/logo/remove" style="margin-top:6px">
+          <button class="btn gray sm" style="width:100%">الرجوع للشعار الافتراضي</button>
+        </form>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">QR الحجز</div><div class="s">امسحي الكود بالموبايل — بيفتح صفحة حجز المريضة</div></div>
+        <a class="btn ghost sm" href="/qr.png" download="clinic-qr.png">{{ ic('download',15) }} تنزيل</a></div>
+      <div style="padding:14px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <img src="/qr.png" alt="QR الحجز" style="width:150px;height:150px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px">
+        <div class="small muted" style="flex:1;min-width:180px">
+          اللينك: <span class="tiny ltr">{{ (s.public_base or request.url_root)|trim('/') }}/booking</span>
+          <div style="margin-top:6px">اطبعيه وحطيه على الاستقبال أو في كروت العيادة.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><div><div class="t">الثيم والألوان</div><div class="s">الحالي: {{ themes[theme_key].name }}</div></div></div>
+      <form method="post" action="/settings/theme" style="padding:12px 16px">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+          {% for k, t in themes.items() %}
+          <label class="svc" style="display:flex;align-items:center;gap:7px;{% if k==theme_key %}border-color:var(--rose){% endif %}">
+            <input type="radio" name="theme" value="{{ k }}" {% if k==theme_key %}checked{% endif %} style="width:14px;height:14px">
+            <span style="width:16px;height:16px;border-radius:5px;background:{{ t.rose }};display:inline-block"></span>
+            <span class="small" style="flex:1">{{ t.name }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <button class="btn" style="width:100%;margin-top:10px">تطبيق الثيم</button>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">الخطوط</div><div class="s">الخط الحالي: {{ app_font }}</div></div></div>
+      <form method="post" action="/settings/fonts" style="padding:12px 16px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          {% for fam in fonts.keys() %}
+          <label class="svc" style="display:flex;align-items:center;gap:8px">
+            <input type="radio" name="app_font" value="{{ fam }}" {% if fam==app_font %}checked{% endif %} style="width:14px;height:14px">
+            <span style="flex:1;font-family:'{{ fam }}','Cairo';font-size:13px">{{ fam }}</span>
+            <span class="tiny muted">{{ fonts[fam].keys()|list|length }} وزن</span>
+          </label>
+          {% endfor %}
+        </div>
+        <button class="btn" style="width:100%;margin-top:10px">تطبيق الخط</button>
+      </form>
+      <form method="post" action="/settings/fonts/upload" enctype="multipart/form-data" style="padding:0 16px 14px">
+        <label class="flabel">رفع خط جديد (.ttf أو .otf — حد 8 ميجا)</label>
+        <input type="file" name="file" accept=".ttf,.otf" style="height:36px;padding:6px">
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">اسم العيلة</label><input name="family" placeholder="مثال: Cairo"></div>
+          <div><label class="flabel">الوزن</label><select name="weight"><option>Regular</option><option>SemiBold</option><option>Bold</option></select></div>
+        </div>
+        <button class="btn ghost sm" style="width:100%;margin-top:8px">رفع وتطبيق</button>
+        <div class="tiny muted" style="margin-top:6px">الخطوط المرفوعة بتتخزن جوه البرنامج (static/fonts/uploaded) وتظهر في القائمة.</div>
+      </form>
+    </div>
+    <div class="panel" style="border-color:#F3D6D3">
+      <div class="ph"><div><div class="t" style="color:var(--red)">مسح قاعدة البيانات</div>
+        <div class="s">بيبني نسخة أمان الأول، بعدها بيمسح كل البيانات</div></div></div>
+      <form method="post" action="/settings/reset" style="padding:12px 16px"
+            onsubmit="return confirm('متأكد؟ كل بيانات المريضات والحجوزات والفلوس هتتمسح نهائيًا.')">
+        <div class="small ink2" style="line-height:1.9">
+          بيتمسح: المريضات، الحجوزات، الجلسات، الباقات، الفلوس والمستحقات، العروض، التقييمات، الرسائل، قائمة الانتظار، المستخدمين (بيفضل حساب المدير بس).
+          بيفضل: بيانات المركز، الأطباء، الخدمات، المخزون.
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:10px">
+          <input type="checkbox" name="full"> <span class="small">امسح كمان الأطباء والخدمات والمخزون</span></label>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:6px">
+          <input type="checkbox" name="sure"> <span class="small">أنا متأكد ومش عايز أرجع البيانات</span></label>
+        <label class="flabel" style="margin-top:8px">اكتب كلمة «امسح» للتأكيد</label>
+        <input name="word" placeholder="امسح">
+        <button class="btn" style="width:100%;margin-top:10px;background:var(--red)">مسح البيانات</button>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">النسخ الاحتياطي</div><div class="s">التوقيت والوجهة والإعدادات كلها في شاشة النسخ</div></div>
+        <a class="btn ghost sm" href="/backup">إدارة النسخ ←</a></div>
+    </div>
+  </div>
+</div>
+<div class="panel" style="margin-top:14px">
+  <div class="ph"><div><div class="t">الروشتة</div>
+    <div class="s">توقيع الطبيبة + تعليمات عامة تظهر تحت الأدوية</div></div></div>
+  <form method="post" action="/settings/prescription" enctype="multipart/form-data" style="padding:12px 16px">
+    <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
+      <label class="small">صورة التوقيع (PNG/JPG)</label>
+      <input type="file" name="sign" accept=".png,.jpg,.jpeg" style="font-size:11px">
+    </div>
+    <label class="flabel" style="margin-top:10px">تعليمات عامة تحت الأدوية (اختياري)</label>
+    <textarea name="presc_notes" style="min-height:80px" placeholder="مثال: راجعي العيادة بعد أسبوعين — استخدمي واقي شمس يومياً">{{ presc_notes or '' }}</textarea>
+    <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:10px">
+      <div>
+        <label class="flabel">مقاس ورق الروشتة</label>
+        <select name="presc_size" style="height:32px;font-size:12px">
+          <option value="A4" {{ 'selected' if (presc_size or 'A4') != 'A5' else '' }}>A4 (عادي)</option>
+          <option value="A5" {{ 'selected' if (presc_size or 'A4') == 'A5' else '' }}>A5 (نص ورقة)</option>
+        </select>
+      </div>
+      <div>
+        <label class="flabel">عدد النسخ في الطبعة</label>
+        <select name="presc_copies" style="height:32px;font-size:12px">
+          <option value="1" {{ 'selected' if (presc_copies or '1') != '2' else '' }}>نسخة واحدة</option>
+          <option value="2" {{ 'selected' if (presc_copies or '1') == '2' else '' }}>نسختين على ورقة واحدة</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" style="width:100%;margin-top:12px">حفظ إعدادات الروشتة</button>
+  </form>
+  {% if presc_sign %}
+  <form method="post" action="/settings/prescription/sign/remove" style="padding:0 16px 14px">
+    <button class="mini" style="color:var(--red)">مسح التوقيع الحالي</button>
+  </form>
+  {% endif %}
+</div>
+<div class="panel" style="margin-top:14px">
+  <div class="ph"><div><div class="t">قوالب الروشتة</div>
+    <div class="s">{{ presc_tpls|length }} قالب · كل سطر: اسم الدوا | الجرعة | المرات | المدة | التعليمات</div></div>
+    <button type="button" class="btn sm ghost" id="tplNewBtn">{{ ic('plus',15) }} قالب جديد</button></div>
+
+  {% if presc_tpls %}
+  <div class="tplwrap">
+    {% for t in presc_tpls %}
+    <div class="tplcard">
+      <div class="tplhead">
+        <div class="tplmain">
+          <div class="tplname">{{ t.name or 'بدون اسم' }}</div>
+          <div class="tplsum">
+            {% for d in tpl_parse(t.body) %}
+            <span class="drug">{{ d.name }}{% if d.dose %} <b>{{ d.dose }}</b>{% endif %}{% if d.freq %} · {{ d.freq }}{% endif %}{% if d.dur %} · {{ d.dur }}{% endif %}</span>
+            {% else %}<span class="tiny muted">القالب فاضي — ضيف أدوية</span>{% endfor %}
+          </div>
+        </div>
+        <div class="tplacts">
+          <button type="button" class="mini" data-prev="prev{{ t.id }}">{{ ic('eye',13) }} معاينة</button>
+          <button type="button" class="mini" data-edit="edit{{ t.id }}">{{ ic('edit',13) }} تعديل</button>
+          <form method="post" action="/settings/prescription/template/{{ t.id }}/delete" style="margin:0"
+                onsubmit="return confirm('متأكد من مسح القالب «{{ t.name }}»؟')">
+            <button class="mini" style="color:var(--red)">حذف</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="tplprev" id="prev{{ t.id }}"{% if request.args.get('tpl')|int != t.id %} hidden{% endif %}>
+        <div class="prevsheet">
+          <div class="prevttl">{{ t.name }}</div>
+          {% for d in tpl_parse(t.body) %}
+          <div class="prevrow">
+            <span class="prevn">{{ loop.index }}. {{ d.name }}</span>
+            {% if d.dose %}<span class="prevc">{{ d.dose }}</span>{% endif %}
+            {% if d.freq %}<span class="prevc">{{ d.freq }}</span>{% endif %}
+            {% if d.dur %}<span class="prevc">{{ d.dur }}</span>{% endif %}
+            {% if d.usage %}<div class="prevu">{{ d.usage }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <form method="post" action="/settings/prescription/template/save" class="tpledit" id="edit{{ t.id }}" hidden>
+        <input type="hidden" name="id" value="{{ t.id }}">
+        <div class="fgrid2">
+          <div><label class="flabel">اسم القالب</label><input name="name" value="{{ t.name or '' }}" required></div>
+        </div>
+        <label class="flabel" style="margin-top:8px">الأدوية (سطر لكل دوا)</label>
+        <textarea name="body" style="min-height:96px">{{ t.body or '' }}</textarea>
+        <div class="tplrow">
+          <button class="btn sm">حفظ التعديل</button>
+          <button type="button" class="btn sm gray" data-cancel="edit{{ t.id }}">إلغاء</button>
+        </div>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="tplempty">مفيش قوالب لسه — اضغط «قالب جديد» فوق.</div>
+  {% endif %}
+
+  <form method="post" action="/settings/prescription/template/save" class="tplnew" id="tplNewBox" hidden>
+    <div class="tplnewttl">قالب جديد</div>
+    <div class="fgrid2">
+      <div><label class="flabel">اسم القالب</label>
+        <input name="name" placeholder="بعد الليزر / تبييض / أدوية" required></div>
+    </div>
+    <label class="flabel" style="margin-top:8px">الأدوية (سطر لكل دوا: الاسم | الجرعة | المرات | المدة | التعليمات)</label>
+    <textarea name="body" placeholder="كريم مرطب | 5% | مرتين يومياً | 14 يوم | دهن مساءً"></textarea>
+    <div class="tplrow">
+      <button class="btn sm">إضافة القالب</button>
+      <button type="button" class="btn sm gray" id="tplNewCancel">إلغاء</button>
+    </div>
+  </form>
+</div>
+
+<style>
+.tplwrap{display:flex;flex-direction:column;gap:8px;padding:12px 14px}
+.tplcard{border:1px solid var(--line);border-radius:12px;background:#fff}
+.tplhead{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;flex-wrap:wrap}
+.tplmain{flex:1 1 240px;min-width:0}
+.tplname{font-size:12.5px;font-weight:700}
+.tplsum{margin-top:4px;display:flex;flex-direction:column;gap:2px}
+.tplsum .drug{font-size:11px;color:var(--ink2)}
+.tplsum .drug b{font-weight:600;color:var(--rose_d)}
+.tplacts{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.tplprev{padding:0 12px 12px}
+.prevsheet{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;background:var(--rose_ll)}
+.prevttl{font-size:11.5px;font-weight:700;margin-bottom:6px;color:var(--rose_d)}
+.prevrow{border-top:1px solid var(--line2);padding:5px 0;font-size:11px}
+.prevn{font-weight:600}
+.prevc{color:var(--muted);margin-inline-start:6px}
+.prevu{color:var(--ink2);font-size:10.5px;margin-top:2px}
+.tpledit{border-top:1px solid var(--line2);padding:10px 12px 12px}
+.tpledit input,.tpledit textarea,.tplnew input,.tplnew textarea{width:100%;border:1px solid var(--line);border-radius:9px;font-family:inherit;font-size:11.5px;padding:7px 9px;background:#fff}
+.fgrid2{display:grid;grid-template-columns:1fr;gap:6px}
+.tplrow{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.tplnew{border-top:1px solid var(--line2);padding:12px 14px;background:var(--rose_ll)}
+.tplnewttl{font-size:12px;font-weight:700;margin-bottom:8px}
+.tplempty{padding:14px;text-align:center;font-size:11.5px;color:var(--muted)}
+@media (max-width:520px){.tplacts{width:100%}.tplacts .mini{flex:1}}
+</style>
+<script>
+(function(){
+  var nb = document.getElementById('tplNewBtn'), nbox = document.getElementById('tplNewBox');
+  if (nb && nbox) nb.addEventListener('click', function(){ nbox.hidden = !nbox.hidden; if(!nbox.hidden) nbox.scrollIntoView({behavior:'smooth', block:'nearest'}); });
+  var nc = document.getElementById('tplNewCancel');
+  if (nc && nbox) nc.addEventListener('click', function(){ nbox.hidden = true; });
+  document.querySelectorAll('[data-edit]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var box = document.getElementById(b.getAttribute('data-edit'));
+      if (box) box.hidden = !box.hidden;
+    });
+  });
+  document.querySelectorAll('[data-cancel]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var box = document.getElementById(b.getAttribute('data-cancel'));
+      if (box) box.hidden = true;
+    });
+  });
+  document.querySelectorAll('[data-prev]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var box = document.getElementById(b.getAttribute('data-prev'));
+      if (box) box.hidden = !box.hidden;
+    });
+  });
+})();
+</script>
+{% endblock %}

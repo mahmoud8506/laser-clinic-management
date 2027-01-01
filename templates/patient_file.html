@@ -1,0 +1,411 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}ملف المريضة{% endblock %}
+{% block content %}
+<style>
+  /* ملف المريضة — سطر البيانات وأزرار الإجراءات على الموبايل */
+  .pmeta{line-height:1.7}
+  .pphone{white-space:nowrap}
+  .pphoto{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 16px 10px}
+  .pphoto label.btn{cursor:pointer;margin:0}
+  /* كل كارت في الصفحة على قد محتواه — مفيش فراغ أبيض تحته */
+  .cols .panel{flex:none!important;overflow:visible!important}
+  /* كروت الجلسات */
+  .slist{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .scard{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:#fff}
+  .scard .r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .scard .sdate{font-family:"Cairo";font-size:10.5px;color:var(--ink2);font-weight:600}
+  .scard .r2{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:6px}
+  .scard .ssvc{font-family:"Cairo";font-size:12px;font-weight:600;min-width:0}
+  .scard .sprice{font-family:"Cairo";font-size:13px;font-weight:700;white-space:nowrap}
+  .scard .smeta{font-size:10px;color:var(--muted);margin-top:4px;line-height:1.6}
+  .scard .spay{font-size:10.5px;margin-top:5px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .scard .scalc{font-size:10.5px;color:var(--muted);margin-top:6px;padding-top:5px;border-top:1px dashed var(--line2);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .scard .scalc b{color:var(--ink);font-weight:600}
+  .scard .scalc .c-due{color:#B07C3C;font-weight:600}
+  .scard .scalc .c-ok{color:var(--green);font-weight:600}
+  .scard .sacts{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+  .scard .sacts .mini{height:24px;font-size:9.5px;padding:0 7px}
+  .stot{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px 12px;border-top:1px solid var(--line2);background:#FCFAF8}
+  .stot .k{font-size:9.5px;color:var(--muted)}
+  .stot .v{font-family:"Cairo";font-size:12.5px;font-weight:700;margin-top:2px}
+  .sunb{padding:10px 12px;border-top:1px solid var(--line2);background:#FDF8F3}
+  .sunb .it{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line2);font-size:10.5px}
+  .sunb .it:last-of-type{border-bottom:0}
+  .paybox summary{list-style:none;cursor:pointer}
+  .paybox summary::-webkit-details-marker{display:none}
+  @media (max-width:600px){
+    .pmeta{font-size:10.5px}
+    .pfile-pills{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:stretch}
+    .pfile-pills>*{width:100%;min-width:0}
+    .pfile-pills form{display:block}
+    .pfile-pills .pill,.pfile-pills .mini,.pfile-pills .badge{width:100%;padding:0 8px;overflow:hidden;text-overflow:ellipsis}
+    .pfile-pills .badge{justify-content:center}
+  }
+</style>
+<div class="cols">
+  <div>
+    <div class="panel pdata">
+      <div class="ph"><div class="row" style="gap:10px">{{ pat_ava(p, 34) }}
+        <div><div class="t">{{ p.name }}{{ wa_icon(p.phone, p.name) }}</div><div class="s pmeta">ملف {{ p.code }}{% if age_of(p) %} · {{ age_of(p) }} سنة{% endif %}{% if user.role != 'doctor' %} · <span class="ltr pphone">{{ p.phone }}</span>{% endif %}</div>
+      {% if hist_flags %}<div class="tiny" style="margin-top:4px;color:var(--red);font-weight:600">{{ ic('alert',14) }} {% for f in hist_flags %}{{ f.kind }}: {{ f.text }}{% if not loop.last %} · {% endif %}{% endfor %}</div>{% endif %}</div></div>
+      <div class="pphoto">
+        <form method="post" action="/patients/{{ p.id }}/photo" enctype="multipart/form-data" style="margin:0">
+          <input type="file" name="photo" id="pPhotoIn" accept="image/*" style="display:none" onchange="this.form.submit()">
+          <label class="btn sm" for="pPhotoIn">{{ ic('save',15) }} {{ 'تغيير صورة المريضة' if p.photo else 'رفع صورة المريضة' }}</label>
+        </form>
+        {% if p.photo %}<form method="post" action="/patients/{{ p.id }}/photo/delete" style="margin:0">
+          <button class="mini" style="color:var(--red)">حذف الصورة</button></form>{% endif %}
+      </div>
+        <div class="pills pfile-pills">{% if can_edit_data and not request.args.get('edit') %}<a class="pill" href="?edit=1">{{ ic('edit',15) }} تعديل البيانات</a>{% endif %}<a class="pill" href="/patients/{{ p.id }}/card">{{ ic('card',15) }} كارت المريضة</a>
+          {% if can('patients','edit') %}
+          <form method="post" action="/patients/{{ p.id }}/account" style="margin:0">
+            <input type="hidden" name="next" value="/patients/{{ p.id }}">
+            <button class="mini" style="color:{{ 'var(--red)' if (p.account_active is none or p.account_active) else 'var(--green)' }}">
+              {{ ic('lock',15) }} {{ 'إيقاف الحساب' if (p.account_active is none or p.account_active) else 'تفعيل الحساب' }}</button></form>
+          {% endif %}
+          {% if can_part_t('patients', 'print') %}
+          {% if show_money %}<a class="pill" href="/patients/{{ p.id }}/statement.pdf" target="_blank" rel="noopener">{{ ic('chart',15) }} كشف حساب</a>{% endif %}
+          <a class="pill" href="/patients/{{ p.id }}/file.pdf" target="_blank" rel="noopener">{{ ic('print',15) }} ملف المريضة PDF</a>
+          {% endif %}
+          {% if rating_n %}<span class="badge b-prog"><i></i>{{ rating_v }} / 5 · {{ rating_n }} تقييم</span>{% endif %}
+          <span class="pill">{{ ic('star',15) }} {{ p.category }}</span></div></div>
+      <div style="padding:12px 16px">
+        {% if can_edit_data and request.args.get('edit') %}
+        <form method="post" action="/patients/{{ p.id }}/data" style="margin:0">
+          <div class="formrow">
+            <div><label class="flabel">الاسم</label><input name="name" value="{{ p.name }}" required></div>
+            <div><label class="flabel">الموبايل</label><input name="phone" class="ltr" inputmode="numeric" value="{{ p.phone }}" required></div>
+          </div>
+          <div class="formrow" style="margin-top:8px">
+            <div><label class="flabel">تاريخ الميلاد</label>
+              <input type="date" name="birth_date" class="ltr" value="{{ p.birth_date or '' }}">
+              <div class="tiny muted" style="margin-top:4px">السن بيتحسب من التاريخ ده أوتوماتيك.</div></div>
+            <div><label class="flabel">التصنيف</label>
+              <select name="category">
+                {% for c in ['ليزر', 'تجميل', 'جلدية', 'تغذية'] %}
+                <option {{ 'selected' if p.category == c }}>{{ c }}</option>{% endfor %}
+                {% if p.category and p.category not in ['ليزر', 'تجميل', 'جلدية', 'تغذية'] %}
+                <option selected>{{ p.category }}</option>{% endif %}
+              </select></div>
+          </div>
+          <div style="margin-top:8px"><label class="flabel">الحساسية / التاريخ المرضي</label>
+            <input name="allergies" value="{{ p.allergies or '' }}"></div>
+          <div class="formrow" style="margin-top:8px">
+            <div><label class="flabel">الحالة الاجتماعية</label>
+              <select name="marital_status">
+                <option value="" {{ 'selected' if not p.marital_status }}>—</option>
+                {% for m in ['آنسة', 'متزوجة', 'مطلقة', 'أرملة'] %}
+                <option {{ 'selected' if p.marital_status == m }}>{{ m }}</option>{% endfor %}
+              </select></div>
+            <div><label class="flabel">الزوج / الزوجة</label><input name="spouse" value="{{ p.spouse or '' }}"></div>
+          </div>
+          <div class="formrow" style="margin-top:8px">
+            <div><label class="flabel">المهنة</label><input name="occupation" value="{{ p.occupation or '' }}"></div>
+            <div><label class="flabel">العنوان</label><input name="address" value="{{ p.address or '' }}"></div>
+          </div>
+          <div style="margin-top:8px"><label class="flabel">ملاحظات عامة</label>
+            <textarea name="general_notes" style="min-height:62px">{{ p.notes or '' }}</textarea></div>
+          <div class="row" style="gap:8px;margin-top:10px;justify-content:flex-start">
+            <button class="btn sm">{{ ic('save',15) }} حفظ التعديلات</button>
+            <a class="btn sm ghost" href="/patients/{{ p.id }}">إلغاء</a>
+          </div>
+        </form>
+        {% else %}
+        <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">تاريخ الميلاد</span><span class="small num">{{ date_ar(p.birth_date) or '—' }}</span></div>
+        <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">أول زيارة</span><span class="small num">{{ day_ar_y(p.first_visit) if p.first_visit else '—' }}</span></div>
+        {% if show_money %}
+        <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">حالة الحساب</span>
+          <span class="small">{% if p.account_active is none or p.account_active %}<span class="badge b-done"><i></i>مفعّل</span>{% else %}<span class="badge b-cancel"><i></i>موقوف</span>{% endif %}</span></div>
+        {% if p.account_changed_at %}
+        <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">آخر تغيير للحساب</span><span class="small">{{ ar_ts(p.account_changed_at) }} · {{ p.account_changed_by or '—' }}</span></div>
+        {% endif %}
+        {% endif %}
+        <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">الحالة الاجتماعية</span><span class="small">{{ p.marital_status or '—' }}</span></div>
+        <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">الزوج / الزوجة</span><span class="small">{{ p.spouse or '—' }}</span></div>
+        <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">المهنة</span><span class="small">{{ p.occupation or '—' }}</span></div>
+        <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">العنوان</span><span class="small">{{ p.address or '—' }}</span></div>
+        <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">التاريخ المرضي</span><span class="small">{{ p.allergies or 'لا يوجد' }}</span></div>
+        <div class="spread" style="padding:5px 0"><span class="small muted">ملاحظات عامة</span><span class="small">{{ p.notes or '—' }}</span></div>
+        {% endif %}
+      </div>
+    </div>
+    {% if user.role != 'doctor' %}
+    <div class="panel" style="flex:none">
+      <div class="ph"><div><div class="t">بيانات الدخول</div><div class="s">صفحة المريضة</div></div>
+        <a class="pill" href="{{ login.link }}" target="_blank">صفحة الدخول</a></div>
+      <div style="padding:12px 16px">
+        <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">اسم المستخدم (الموبايل)</span><span class="small ltr">{{ login.user }}</span></div>
+        <div class="spread" style="padding:5px 0"><span class="small muted">كلمة المرور</span>
+          <span class="small">{% if login.default %}<span class="ltr">{{ login.pw }}</span> <span class="tiny muted">· الافتراضية</span>{% else %}<span class="tiny muted">غيّرتها المريضة</span>{% endif %}</span></div>
+        <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
+          <button class="mini gh" onclick="navigator.clipboard.writeText('{{ login.user }} / {{ login.pw or login.user }}');this.textContent='اتنسخت {{ ic('check',14) }}'">نسخ بيانات الدخول</button>
+          <form method="post" action="/patients/{{ p.id }}/reset" style="display:inline"><button class="mini">رجّع كلمة المرور 1234</button></form>
+          <form method="post" action="/patients/{{ p.id }}/send-card" style="display:inline"><button class="mini">أرسل الكارت</button></form>
+          <a class="mini" href="/patients/{{ p.id }}/card">افتح الكارت</a>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    <div class="panel">
+      <div class="ph"><div><div class="t">سجل المتابعة</div><div class="s">{{ notes|length }} ملاحظة</div></div></div>
+      <div style="padding:10px 16px 14px">
+        <form method="post" action="/patients/{{ p.id }}/note" style="margin:0 0 10px">
+          <textarea name="body" placeholder="ملاحظة متابعة: اتصلنا بيها، ردت إمتى، اشتكت من إيه..." style="min-height:56px;font-size:11px"></textarea>
+          <div class="row" style="gap:6px;margin-top:6px">
+            <select name="kind" style="height:30px;font-size:11px;width:120px">
+              <option>متابعة</option><option>اتصال</option><option>شكوى</option><option>ملاحظة طبية</option>
+            </select>
+            <button class="mini">أضف للمتابعة</button>
+          </div>
+        </form>
+        {% for n in notes %}
+        <div style="padding:7px 0;border-bottom:1px solid var(--line2)">
+          <div class="spread"><span class="tiny muted">{{ (n.created_at or '')[:16]|replace('T',' ') }}</span>
+            <span class="tiny">{{ n.kind or '' }} · {{ n.by_name or '' }}</span></div>
+          <div class="small" style="margin-top:3px">{{ n.body }}</div>
+        </div>
+        {% endfor %}
+        {% if not notes %}<div class="tiny muted">مفيش ملاحظات لسه.</div>{% endif %}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">الباقات</div><div class="s">{{ pkgs|length }}</div></div></div>
+      <div style="padding:8px 16px 14px">
+        {% for k in pkgs %}
+        <div style="padding:7px 0;border-bottom:1px solid var(--line2)">
+          <div class="spread"><span class="small">{{ k.name }} · {{ k.sname }}</span><span class="num small">{{ k.used }} / {{ k.total }}</span></div>
+          <div style="height:5px;border-radius:3px;background:#F1E7E2;margin-top:5px;overflow:hidden">
+            <div style="height:5px;width:{{ ((k.used/k.total)*100)|round|int }}%;background:var(--rose)"></div></div>
+        </div>
+        {% endfor %}
+        {% if not pkgs %}<div class="small muted">مفيش باقات</div>{% endif %}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">المواعيد</div><div class="s">{{ appts|length }}</div></div></div>
+      <table class="tbl">
+        <thead><tr><th>التاريخ</th><th>الخدمة</th><th>الطبيب/الطبيبة</th><th>الحالة</th></tr></thead>
+        <tbody>
+        {% for a in appts[:10] %}
+        <tr><td class="small num">{{ day_ar(a.date) }}</td><td class="small">{{ a.sname }}</td>
+          <td class="small">{{ a.dname }}</td><td>{{ badge(a.status) }}</td></tr>
+        {% endfor %}
+        {% if not appts %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">مفيش مواعيد</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div>
+    <div class="panel" style="margin-bottom:12px">
+      <div class="ph"><div><div class="t">التاريخ المرضي</div>
+        <div class="s">{% if hist_flags %}<span style="color:var(--red);font-weight:600">{{ hist_flags|length }} تنبيه</span>{% else %}مفيش تنبيهات{% endif %} — الطبيبة والمدير بس اللي يعدلوا</div></div>
+        <button type="button" class="mini" id="histT">فتح</button></div>
+      <div id="histB" style="padding:10px 16px 14px">
+        {% if can_hist %}
+        <form method="post" action="/patients/{{ p.id }}/history">
+          {% for k, lbl in hist_kinds %}
+          {% set h = hist[k] %}
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--line2)">
+            <label class="small" style="display:flex;gap:5px;align-items:center;min-width:170px">
+              <input type="checkbox" name="flag_{{ k }}" value="1" {{ 'checked' if h and h.flag }}>{{ ic('alert',14) }}
+              <span>{{ lbl }}</span></label>
+            <input name="text_{{ k }}" value="{{ h.text if h else '' }}" placeholder="التفاصيل"
+                   style="flex:1 1 220px;min-width:0;height:28px;border-radius:8px;border:1px solid var(--line);padding:0 8px;font-size:11px">
+          </div>
+          {% endfor %}
+          <div class="tiny muted" style="margin:6px 0">علّم {{ ic('alert',14) }} على أي بند عايزه يظهر كتنبيه في كارت المريضة وفي تقرير الجلسة PDF.</div>
+          <button class="btn sm">حفظ التاريخ المرضي</button>
+        </form>
+        {% else %}
+        {% for k, lbl in hist_kinds %}{% set h = hist[k] %}
+        <div class="small" style="padding:4px 0;border-bottom:1px solid var(--line2)">
+          <span class="muted">{{ lbl }}:</span>
+          {% if h and h.text %}{% if h.flag %}<span style="color:var(--red);font-weight:600">{{ ic('alert',14) }} {{ h.text }}</span>{% else %}{{ h.text }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}
+        </div>
+        {% endfor %}
+        <div class="tiny muted" style="margin-top:6px">التعديل متاح للطبيبة أو المدير بس.</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="panel sesspanel" id="sessions">
+      <div class="ph"><div><div class="t">الجلسات</div>
+        <div class="s">{{ sess_tot.n }} جلسة{% if unbilled and show_money %} · {{ unbilled|length }} موعد لسه ما اتحصلش{% endif %}</div></div>
+        <a class="lnk" href="/patients/{{ p.id }}/sessions">كل الجلسات ←</a></div>
+      <div class="slist">
+        {% for s in sessions[:card_n] %}
+        {% set net = (s.price or 0) - (s.discount or 0) + (s.items_charge or 0) %}
+        {% set paid = paid_map.get(s.id, 0) %}
+        {% set due = net - paid %}
+        <div class="scard">
+          <div class="r1">
+            <span class="sdate">{{ day_ar_y(s.date) }}{% if s.time %} · {{ t12(s.time) }}{% endif %}</span>
+            <span style="display:flex;gap:5px;align-items:center">
+              {% if rat_map.get(s.id) %}<span class="badge b-prog"><i></i>{{ rat_map.get(s.id) }} / 5</span>{% endif %}
+              {% if s.package_use %}<span class="badge b-prog"><i></i>باقة</span>{% endif %}
+              {% if s.astatus == 'cancelled' %}<span class="badge b-cancel"><i></i>ملغية</span>
+              {% elif s.astatus == 'no_show' %}<span class="badge b-cancel"><i></i>لم تحضر</span>
+              {% elif s.date > today_iso %}<span class="badge b-prog"><i></i>قادمة</span>
+              {% else %}<span class="badge b-done"><i></i>مكتملة</span>{% endif %}
+            </span>
+          </div>
+          <div class="r2"><span class="ssvc">{{ s.sname }}</span>
+            {% if not show_money %}{% if s.package_use %}<span class="sprice" style="color:var(--rose-d)">باقة</span>{% endif %}
+            {% elif s.package_use and net <= 0 %}<span class="sprice" style="color:var(--rose-d)">باقة</span>
+            {% else %}<span class="sprice num">{{ fmt(net) }}{% if s.discount %} <span class="tiny muted">خصم {{ fmt(s.discount) }}</span>{% endif %}</span>{% endif %}</div>
+          <div class="smeta">{{ s.dname }}{% if (s.source or '') == 'referral' %} · حالة محوّلة{% if s.source_doctor %} — {{ s.source_doctor }}{% endif %}{% else %} · متابعة بالمركز{% endif %}{% if s.next_visit_at %} · القادم {{ day_ar_y(s.next_visit_at) }}{% endif %}{% if s.aftercare %} · {{ s.aftercare[:34] }}{{ '…' if s.aftercare|length > 34 }}{% endif %}</div>
+          {% if show_money %}<div class="scalc">
+            {% if s.package_use and net <= 0 %}<span>باقة — من غير حساب</span>
+            {% else %}<span>سعر <b class="num">{{ fmt(s.price or 0) }}</b>{% if s.items_charge %} + مستهلكات <b class="num">{{ fmt(s.items_charge) }}</b>{% endif %}{% if s.discount %} − خصم <b class="num">{{ fmt(s.discount) }}</b>{% endif %} = <b class="num">{{ fmt(net) }}</b></span>{% endif %}
+            <span>مدفوع <b class="num">{{ fmt(paid) }}</b></span>
+            {% if due > 0.01 %}<span class="c-due">متبقي <b class="num">{{ fmt(due) }}</b></span>
+            {% else %}<span class="c-ok">مدفوعة</span>{% endif %}
+          </div>
+          {% endif %}
+          {% if show_money and due > 0.01 and can_part_t('patients', 'payments', 'add') %}
+          <div class="spay">
+            <details class="paybox" style="margin:0">
+              <summary class="mini">دفعة</summary>
+              <form method="post" action="/sessions/{{ s.id }}/payment" class="row" style="gap:5px;margin-top:6px;flex-wrap:wrap">
+                <input type="hidden" name="next" value="/patients/{{ p.id }}#sessions">
+                <input name="amount" class="num" placeholder="المبلغ" style="height:26px;width:88px;font-size:10px;border-radius:8px">
+                <select name="method" style="height:26px;width:96px;font-size:10px;border-radius:8px">
+                  <option>كاش</option><option>فيزا</option><option>تحويل</option></select>
+                <button class="mini">حفظ</button>
+              </form>
+            </details>
+          </div>
+          {% endif %}
+          <div class="sacts">
+            <a class="mini" href="/sessions/{{ s.id }}/report">تقرير</a>
+            <a class="mini" href="/sessions/{{ s.id }}/prescription.pdf" target="_blank" rel="noopener">روشتة{% if med_map.get(s.id) %} · {{ med_map.get(s.id) }}{% endif %}</a>
+            <a class="mini" href="{{ presc_wa.get(s.id, '#') }}" target="_blank" rel="noopener" title="إرسال واتساب" aria-label="إرسال واتساب">{{ ic('wa',13) }}</a>
+            <a class="mini" href="/book?patient={{ p.id }}&service_id={{ s.service_id }}">احجز تاني</a>
+            {% if show_money and s.appointment_id %}<a class="mini" href="/sessions/{{ s.appointment_id }}/invoice.pdf" target="_blank" rel="noopener">فاتورة</a>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+        {% if not sessions %}<div class="small muted">مفيش جلسات لسه.</div>{% endif %}
+        {% if sessions|length > card_n %}
+        <a class="mini" href="?sl={{ card_n + 10 }}#sessions" style="align-self:center">اعرض المزيد ({{ sessions|length - card_n }} جلسة)</a>
+        {% elif card_n > 10 %}
+        <a class="mini" href="?sl=10#sessions" style="align-self:center">اعرض أقل</a>
+        {% endif %}
+      </div>
+      <div class="stot" style="{% if not show_money %}grid-template-columns:1fr{% endif %}">
+        <div><div class="k">جلسات</div><div class="v num">{{ sess_tot.n }}</div></div>
+        {% if show_money %}
+        <div><div class="k">قبل الخصم</div><div class="v num">{{ fmt(sess_tot.gross) }}</div></div>
+        <div><div class="k">الخصم</div><div class="v num">{{ fmt(sess_tot.disc) }}</div></div>
+        <div><div class="k">الصافي</div><div class="v num">{{ fmt(sess_tot.net) }}</div></div>
+        {% endif %}
+      </div>
+      {% if show_money %}
+      {% set _paid_all = paid_map.values()|sum %}
+      <div style="padding:6px 12px;border-top:1px solid var(--line2);background:#FCFAF8;font-size:10.5px;display:flex;gap:12px;flex-wrap:wrap">
+        <span>محصّل <b class="num">{{ fmt(_paid_all) }}</b></span>
+        <span style="color:var(--red);font-weight:600">متبقي <b class="num">{{ fmt(sess_tot.net - _paid_all) }}</b></span>
+        <span class="muted">الجلسات اللي لسه ما اتحصلتش مش داخلة هنا</span>
+      </div>
+      {% endif %}
+      {% if unbilled and show_money %}
+      <div class="sunb">
+        <div class="tiny" style="font-weight:700">مواعيد لسه ما اتحصلتش ({{ unbilled|length }})</div>
+        {% for a in unbilled[:3] %}
+        <div class="it"><span>{{ day_ar_y(a.date) }}{% if a.time %} · {{ t12(a.time) }}{% endif %} · {{ a.sname or '—' }}</span><span class="num">{{ fmt(a.price) }}</span></div>
+        {% endfor %}
+        {% if unbilled|length > 3 %}<div class="tiny muted">و{{ unbilled|length - 3 }} موعد كمان</div>{% endif %}
+        <div class="tiny muted" style="margin-top:4px">دي مش من ضمن الجلسات فوق، وبتظهر في كشف الحساب كمستحق.</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="cols mt14" id="photos">
+  <div class="panel">
+    <div class="ph"><div><div class="t">صور قبل وبعد</div><div class="s">{{ photos|length }} صورة</div></div></div>
+    <form method="post" action="/patients/{{ p.id }}/photos" enctype="multipart/form-data"
+          style="padding:12px 16px;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+      <div><label class="flabel">النوع</label>
+        <select name="kind" style="height:34px;border-radius:9px;border:1px solid var(--line);padding:0 8px">
+          <option value="before">قبل</option><option value="after">بعد</option></select></div>
+      <div><label class="flabel">الصورة</label><input type="file" name="photo" accept="image/*"></div>
+      <div style="flex:1;min-width:150px"><label class="flabel">ملاحظة</label><input name="note" placeholder="جلسة 3 · ليزر وجه"></div>
+      <button class="btn sm">إضافة صورة</button>
+    </form>
+    {% if photo_pairs %}
+    <div style="padding:0 16px 12px">
+      <div class="tiny muted" style="margin-bottom:6px">مقارنة قبل / بعد لكل جلسة</div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">
+        {% for pr in photo_pairs[:6] %}
+        <div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff">
+          <div class="tiny" style="padding:4px 8px;background:#FBF6F3;display:flex;justify-content:space-between">
+            <span>{% if pr.sid %}جلسة #{{ pr.sid }}{% else %}صور عامة{% endif %}</span>
+            <span class="muted">{{ (pr.after.ts if pr.after else pr.before.ts)[:10] }}</span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)">
+            <div>
+              <div class="tiny muted" style="padding:2px 6px;background:#fff">قبل</div>
+              {% if pr.before %}<a href="/static/photos/{{ pr.before.file }}" target="_blank">
+                <img src="/static/photos/{{ pr.before.file }}" style="width:100%;height:120px;object-fit:cover;display:block"></a>
+              {% else %}<div class="tiny muted" style="padding:16px;text-align:center;background:#FCFAF8">مفيش</div>{% endif %}
+            </div>
+            <div>
+              <div class="tiny muted" style="padding:2px 6px;background:#fff">بعد</div>
+              {% if pr.after %}<a href="/static/photos/{{ pr.after.file }}" target="_blank">
+                <img src="/static/photos/{{ pr.after.file }}" style="width:100%;height:120px;object-fit:cover;display:block"></a>
+              {% else %}<div class="tiny muted" style="padding:16px;text-align:center;background:#FCFAF8">مفيش</div>{% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    <div style="padding:0 16px 14px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+      {% for ph in photos %}
+      <div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#FCFAF8">
+        <a href="/static/photos/{{ ph.file }}" target="_blank">
+          <img src="/static/photos/{{ ph.file }}" style="width:100%;height:86px;object-fit:cover;display:block"></a>
+        <div style="padding:5px 7px">
+          <div class="tiny muted">{{ 'قبل' if ph.kind == 'before' else 'بعد' }} · {{ ph.ts[5:10] }}</div>
+          {% if ph.note %}<div class="tiny ink2">{{ ph.note }}</div>{% endif %}
+          {% if user.role == 'manager' %}
+          <form method="post" action="/patients/{{ p.id }}/photos/{{ ph.id }}/delete" style="margin-top:4px">
+            <button class="mini">حذف</button></form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      {% if not photos %}<div class="small muted">مفيش صور لسه — ارفعي صورة قبل وأخرى بعد.</div>{% endif %}
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph"><div><div class="t">إقناع موقّع</div><div class="s">{{ consents|length }} إقرار</div></div></div>
+    <form method="post" action="/patients/{{ p.id }}/consent" enctype="multipart/form-data" style="padding:12px 16px">
+      <label class="flabel">نوع الإقرار</label>
+      <select name="kind" style="height:34px;border-radius:9px;border:1px solid var(--line);padding:0 8px;width:100%">
+        <option>تصوير قبل وبعد</option><option>موافقة على الجلسة</option><option>إقرار استلام تعليمات</option></select>
+      <label class="flabel" style="margin-top:8px">ملاحظة</label>
+      <input name="note" placeholder="موافقة على استخدام الصور للأغراض الطبية">
+      <label class="flabel" style="margin-top:8px">صورة التوقيع (اختياري)</label>
+      <input type="file" name="signature" accept="image/*">
+      <button class="btn sm" style="margin-top:10px">تسجيل الإقناع</button>
+    </form>
+    <table class="tbl z">
+      <thead><tr><th>التاريخ</th><th>النوع</th><th>الموقّع</th><th>التوقيع</th></tr></thead>
+      <tbody>
+        {% for c in consents %}
+        <tr><td class="small num">{{ c.ts[:16] }}</td><td class="small">{{ c.kind }}</td>
+          <td class="small">{{ c.signed_by or '—' }}</td>
+          <td>{% if c.signature_file %}<a class="mini" href="/static/consents/{{ c.signature_file }}" target="_blank">عرض</a>{% else %}—{% endif %}</td></tr>
+        {% else %}<tr><td colspan="4" class="muted">مفيش إقرارات مسجلة.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<script>
+(function(){
+  var t = document.getElementById('histT'), b = document.getElementById('histB');
+  if (t && b) t.addEventListener('click', function(){ b.hidden = !b.hidden; t.textContent = b.hidden ? 'فتح' : 'طي'; });
+})();
+</script>
+{% endblock %}

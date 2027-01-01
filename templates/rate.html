@@ -1,0 +1,39 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقييم الجلسة · {{ brand }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css', v=asset_v()) }}">
+<link rel="stylesheet" href="/font.css">
+<link rel="stylesheet" href="/theme.css">
+<style>
+.stars{display:flex;gap:4px;direction:ltr;justify-content:flex-end}
+.stars input{display:none}
+.stars label{width:30px;height:30px;display:grid;place-items:center;cursor:pointer;color:#E3D6DA;font-size:20px}
+.stars input:checked ~ label,.stars label:hover,.stars label:hover ~ label{color:var(--gold)}
+.rrow{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line2)}
+</style></head><body><div class="phone" style="max-width:430px"><div class="screen">
+<div class="hdr"><div class="logo has-img">{{ LOGO }}</div><div class="hdr-t"><div class="c1">{{ brand }}</div><div class="c2">تقييم الجلسة</div></div></div>
+<div class="body">
+{% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}{% for c,m in msgs %}<div class="flash {{c}}">{{ m }}</div>{% endfor %}{% endif %}{% endwith %}
+<div class="card pad" style="margin-bottom:12px">
+  <div class="kufi" style="font-size:13px">{{ s.sname }}</div>
+  <div class="small muted">{{ day_ar(s.date) }} · {{ s.pname }}</div>
+</div>
+<form method="post">
+<div class="card pad" style="margin-bottom:12px">
+  {% for key, label in fields %}
+  <div class="rrow">
+    <span class="small">{{ label }}</span>
+    <span class="stars">
+      {% for i in [5,4,3,2,1] %}
+      <input type="radio" id="{{ key }}_{{ i }}" name="{{ key }}" value="{{ i }}" {% if i==5 %}checked{% endif %}>
+      <label for="{{ key }}_{{ i }}">{{ ic('star',14) }}</label>
+      {% endfor %}
+    </span>
+  </div>
+  {% endfor %}
+  <label class="flabel" style="margin-top:10px">ملاحظة (اختياري)</label>
+  <textarea name="note" placeholder="قوليلنا رأيك..."></textarea>
+</div>
+<button class="btn" style="width:100%">إرسال التقييم</button>
+</form>
+</div></div></div></body></html>

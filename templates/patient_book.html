@@ -1,0 +1,113 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>احجزي موعد · {{ brand }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css', v=asset_v()) }}">
+<link rel="stylesheet" href="/font.css">
+<link rel="stylesheet" href="/theme.css"></head>
+<body><div class="phone" style="max-width:430px"><div class="screen">
+<div class="hdr"><div class="logo has-img">{{ LOGO }}</div><div class="hdr-t"><div class="c1">{{ brand }}</div><div class="c2">حجز موعد</div></div>
+  <a href="/patient" class="iconbtn" title="رجوع">{{ ic('back',15) }}</a></div>
+<div class="body">
+{% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}{% for c,m in msgs %}<div class="flash {{c}}">{{ m }}</div>{% endfor %}{% endif %}{% endwith %}
+{% if fam %}
+<div class="card pad" style="margin-bottom:10px">
+  <div class="kufi" style="font-size:12px;margin-bottom:6px">الحجز لمين؟</div>
+  <div class="chips" style="display:flex;gap:6px;flex-wrap:wrap">
+    <a class="chip {{ 'on' if sub==owner_id }}" href="/patient/book?mode={{ mode }}&for={{ owner_id }}{% if sid %}&service_id={{ sid }}{% endif %}{% if did %}&doctor_id={{ did }}{% endif %}">لنفسي</a>
+    {% for m in fam %}
+    <a class="chip {{ 'on' if sub==m.id }}" href="/patient/book?mode={{ mode }}&for={{ m.id }}{% if sid %}&service_id={{ sid }}{% endif %}{% if did %}&doctor_id={{ did }}{% endif %}">{{ m.name }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}{% for c,m in msgs %}<div class="flash {{c}}" style="margin-bottom:10px">{{ m }}</div>{% endfor %}{% endif %}{% endwith %}
+{% if offer %}<div class="flash ok" style="margin-bottom:10px">بتحجزي بعرض {{ offer_row.title if offer_row else '' }} — السعر بعد الخصم بيتطبق تلقائي.
+  {% if offer_pr %}<div style="margin-top:6px">السعر قبل الخصم <span class="ltr" style="text-decoration:line-through">{{ fmt(offer_pr.before) }}</span> · بعد الخصم <b class="ltr">{{ fmt(offer_pr.after) }} {{ currency }}</b> <span class="badge b-prog" style="font-size:9px"><i></i>خصم {{ offer_pr.pct }}%</span></div>{% endif %}
+</div>{% endif %}
+<div class="tabs" style="margin-bottom:12px">
+  <a class="tab {{ 'on' if mode=='service' }}" href="/patient/book?mode=service">بالخدمة</a>
+  <a class="tab {{ 'on' if mode=='doctor' }}" href="/patient/book?mode=doctor">بالطبيبة</a>
+</div>
+
+{% if mode == 'service' %}
+<form method="get" action="/patient/book">
+  <input type="hidden" name="for" value="{{ sub }}">
+  <input type="hidden" name="mode" value="service">
+  <div class="card pad" style="margin-bottom:12px">
+    <div class="kufi" style="font-size:12.5px;margin-bottom:8px">1 · الخدمة</div>
+    <select name="service_id" onchange="this.form.submit()">
+      <option value="">اختاري الخدمة</option>
+      {% for s in services %}<option value="{{ s.id }}" {{ 'selected' if sid==s.id }}>{{ s.name }} · {{ s.minutes }} دقيقة</option>{% endfor %}
+    </select>
+  </div>
+</form>
+{% if sid %}
+  {% if docs %}
+  <form method="get" action="/patient/book">
+    <input type="hidden" name="mode" value="service"><input type="hidden" name="for" value="{{ sub }}"><input type="hidden" name="service_id" value="{{ sid }}">
+    <div class="card pad" style="margin-bottom:12px">
+      <div class="kufi" style="font-size:12.5px;margin-bottom:8px">2 · الطبيب/الطبيبة</div>
+      <select name="doctor_id" onchange="this.form.submit()">
+        <option value="">اختاري الطبيب/الطبيبة</option>
+        {% for d in docs %}<option value="{{ d.id }}" {{ 'selected' if did==d.id }}>{{ d.name }} — {{ d.specialty }}</option>{% endfor %}
+      </select>
+    </div>
+  </form>
+  {% else %}<div class="card pad small muted">مفيش طبيبة متاحة للخدمة دي دلوقتي.</div>{% endif %}
+{% endif %}
+{% else %}
+<form method="get" action="/patient/book">
+  <input type="hidden" name="for" value="{{ sub }}">
+  <input type="hidden" name="mode" value="doctor">
+  <div class="card pad" style="margin-bottom:12px">
+    <div class="kufi" style="font-size:12.5px;margin-bottom:8px">1 · الطبيب/الطبيبة</div>
+    <select name="doctor_id" onchange="this.form.submit()">
+      <option value="">اختاري الطبيب/الطبيبة</option>
+      {% for d in doctors %}<option value="{{ d.id }}" {{ 'selected' if did==d.id }}>{{ d.name }} — {{ d.specialty }}</option>{% endfor %}
+    </select>
+  </div>
+</form>
+{% if did %}
+  <form method="get" action="/patient/book">
+    <input type="hidden" name="mode" value="doctor"><input type="hidden" name="for" value="{{ sub }}"><input type="hidden" name="doctor_id" value="{{ did }}">
+    <div class="card pad" style="margin-bottom:12px">
+      <div class="kufi" style="font-size:12.5px;margin-bottom:8px">2 · الخدمة</div>
+      <select name="service_id" onchange="this.form.submit()">
+        <option value="">اختاري الخدمة</option>
+        {% for s in services_of_doc %}<option value="{{ s.id }}" {{ 'selected' if sid==s.id }}>{{ s.name }} · {{ s.minutes }} دقيقة</option>{% endfor %}
+      </select>
+    </div>
+  </form>
+{% endif %}
+{% endif %}
+
+{% if sid and did %}
+<form method="post" action="/patient/book">
+  <input type="hidden" name="for" value="{{ sub }}">
+  {% if offer %}<input type="hidden" name="offer" value="{{ offer }}">{% endif %}
+  <input type="hidden" name="service_id" value="{{ sid }}">
+  <input type="hidden" name="doctor_id" value="{{ did }}">
+  <div class="card pad" style="margin-bottom:12px">
+    <div class="kufi" style="font-size:12.5px;margin-bottom:8px">3 · اليوم والميعاد</div>
+    <select name="date" style="margin-bottom:8px">
+      {% for d in days %}<option value="{{ d }}">{{ day_ar(d) }}</option>{% endfor %}
+    </select>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+      {% for s in slots %}<label class="slot" style="height:34px;display:grid;place-items:center;cursor:pointer">
+        <input type="radio" name="time" value="{{ s }}" {% if loop.first %}checked{% endif %} style="display:none">
+        <span class="num" style="font-size:10.5px">{{ t12(s) }}</span></label>{% endfor %}
+    </div>
+  </div>
+  <button class="btn" type="submit" style="width:100%">تأكيد الحجز</button>
+</form>
+<form method="post" action="/patient/wait" style="margin-top:10px">
+  <input type="hidden" name="for" value="{{ sub }}">
+  <input type="hidden" name="service_id" value="{{ sid }}">
+  <input type="hidden" name="doctor_id" value="{{ did }}">
+  <input type="hidden" name="date" value="{{ days[0] }}">
+  <button class="btn ghost" style="width:100%">اليوم كله مش مناسب؟ انضمي لقائمة الانتظار</button>
+</form>
+{% endif %}
+{% include '_cfoot.html' %}
+</div></div></div></body></html>
