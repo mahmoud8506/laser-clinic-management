@@ -216,25 +216,48 @@ function pfPick(inp){
   </div>
   <div>
     <div class="panel" style="margin-bottom:12px">
-      <div class="ph"><div><div class="t">التاريخ المرضي</div>
-        <div class="s">{% if hist_flags %}<span style="color:var(--red);font-weight:600">{{ hist_flags|length }} تنبيه</span>{% else %}لا يوجد تنبيهات{% endif %} — الطبيبة والمدير بس اللي يعدلوا</div></div>
-        <button type="button" class="mini" id="histT">فتح</button></div>
+      <div class="ph" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap">
+        <div style="min-width:0"><div class="t">التاريخ المرضي</div>
+        <div class="s">{% if hist_flags %}<span style="color:var(--red);font-weight:600">{{ hist_flags|length }} تنبيه</span>{% else %}لا يوجد تنبيهات{% endif %}</div></div>
+        <button type="button" class="mini" id="histT" style="flex:0 0 auto">فتح</button></div>
       <div id="histB" style="padding:10px 16px 14px">
         {% if can_hist %}
         <form method="post" action="/patients/{{ p.id }}/history">
           {% for k, lbl in hist_kinds %}
           {% set h = hist[k] %}
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--line2)">
-            <label class="small" style="display:flex;gap:5px;align-items:center;min-width:170px">
-              <input type="checkbox" name="flag_{{ k }}" value="1" {{ 'checked' if h and h.flag }}>{{ ic('alert',14) }}
-              <span>{{ lbl }}</span></label>
-            <input name="text_{{ k }}" value="{{ h.text if h else '' }}" placeholder="التفاصيل"
-                   style="flex:1 1 220px;min-width:0;height:28px;border-radius:8px;border:1px solid var(--line);padding:0 8px;font-size:11px">
+          <div class="hrow {{ 'on' if (h and (h.flag or h.text)) }}">
+            <label class="hlbl">
+              <input type="checkbox" name="flag_{{ k }}" value="1" {{ 'checked' if h and h.flag }}>
+              <span>{{ lbl }}</span>
+            </label>
+            {% if k != 'notes' %}<input class="htxt" name="text_{{ k }}" value="{{ h.text if h else '' }}" placeholder="اكتب التفاصيل هنا">{% endif %}
           </div>
           {% endfor %}
-          <div class="tiny muted" style="margin:6px 0">علّم {{ ic('alert',14) }} على أي بند عايزه يظهر كتنبيه في كارت المريضة وفي تقرير الجلسة PDF.</div>
-          <button class="btn sm">حفظ التاريخ المرضي</button>
+          <div class="hnotes">
+            <label class="flabel">ملاحظات</label>
+            <textarea name="text_notes" rows="3" placeholder="أي ملاحظات عن التاريخ المرضي">{{ (hist['notes'].text if hist.get('notes') else '') or '' }}</textarea>
+          </div>
+          <div class="tiny muted" style="margin:10px 0 0">علّم على أي بند عايزه يظهر كتنبيه في كارت المريضة وفي تقرير الجلسة PDF.</div>
+          <button class="btn" style="width:100%;margin-top:10px">حفظ التاريخ المرضي</button>
         </form>
+        <style>
+        .hrow{display:grid;grid-template-columns:1fr;gap:6px;padding:8px 0;border-bottom:1px solid var(--line2)}
+        .hrow .hlbl{display:flex;align-items:center;gap:8px;justify-content:flex-start;font-size:12.5px;cursor:pointer}
+        .hrow .hlbl input{width:17px;height:17px;margin:0}
+        .hrow .htxt{display:none;width:100%;height:32px;border-radius:9px;border:1px solid var(--line);padding:0 10px;font-size:12px}
+        .hrow.on .htxt{display:block}
+        .hnotes{margin-top:12px;padding-top:10px;border-top:1px solid var(--line2)}
+        .hnotes textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--line);padding:8px 10px;font-size:12.5px}
+        </style>
+        <script>
+        (function(){
+          document.querySelectorAll('.hrow').forEach(function(r){
+            var cb=r.querySelector('input[type=checkbox]'), tx=r.querySelector('.htxt');
+            if(!cb) return;
+            cb.addEventListener('change', function(){ r.classList.toggle('on', cb.checked || !!(tx && tx.value)); });
+          });
+        })();
+        </script>
         {% else %}
         {% for k, lbl in hist_kinds %}{% set h = hist[k] %}
         <div class="small" style="padding:4px 0;border-bottom:1px solid var(--line2)">

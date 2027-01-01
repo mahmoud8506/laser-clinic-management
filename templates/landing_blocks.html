@@ -1,0 +1,90 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}محتوى صفحة التعريف{% endblock %}
+{% block content %}
+<div class="panel" style="margin-bottom:12px">
+  <div class="ph"><div><div class="t">بلوكات صفحة التعريف</div>
+    <div class="s">أضف وعدّل ورتّب اللي يظهر في اللاندنج — من غير كود</div></div>
+    <a class="mini" href="/landing/blocks">بلوك جديد</a></div>
+  <div style="padding:10px 16px 14px">
+    {% for b in blocks %}
+    <div class="brow">
+      <div class="bmain">
+        <div class="bt">{{ b.title }}</div>
+        <div class="bs">
+          {% if b.kind == 'service' %}خدمة{% elif b.kind == 'dept' %}قسم{% else %}بلوك حر{% endif %}
+          {% if not b.visible %} · مخفي{% endif %}
+        </div>
+      </div>
+      <div class="bacts">
+        <form method="post" action="/landing/blocks/move" style="display:inline"><input type="hidden" name="id" value="{{ b.id }}"><input type="hidden" name="dir" value="up"><button class="mini" title="فوق">↑</button></form>
+        <form method="post" action="/landing/blocks/move" style="display:inline"><input type="hidden" name="id" value="{{ b.id }}"><input type="hidden" name="dir" value="down"><button class="mini" title="تحت">↓</button></form>
+        <form method="post" action="/landing/blocks/toggle" style="display:inline"><input type="hidden" name="id" value="{{ b.id }}"><button class="mini">{{ 'إخفاء' if b.visible else 'إظهار' }}</button></form>
+        <a class="mini" href="/landing/blocks?edit={{ b.id }}">تعديل</a>
+        <form method="post" action="/landing/blocks/delete" style="display:inline" onsubmit="return confirm('تحذف البلوك ده؟')"><input type="hidden" name="id" value="{{ b.id }}"><button class="mini" style="color:#C0392B;border-color:#F0D5D5;background:#FFF1F1">حذف</button></form>
+      </div>
+    </div>
+    {% endfor %}
+    {% if not blocks %}<div class="small muted" style="padding:10px 0">لا توجد بلوكات بعد — اضغط «بلوك جديد» وتقدر تختار خدمة أو قسم أو بلوك حر.</div>{% endif %}
+  </div>
+</div>
+
+<div class="panel" style="margin-bottom:12px">
+  <div class="ph"><div><div class="t">{{ 'تعديل بلوك' if eb else 'بلوك جديد' }}</div>
+    <div class="s">العنوان والوصف والصورة وزر اختياري</div></div>
+    {% if eb %}<a class="mini" href="/landing/blocks">إلغاء التعديل</a>{% endif %}</div>
+  <form method="post" action="/landing/blocks/save" enctype="multipart/form-data" style="padding:12px 16px">
+    {% if eb %}<input type="hidden" name="id" value="{{ eb.id }}">{% endif %}
+    <label class="flabel">نوع البلوك</label>
+    <select name="kind" id="bkind">
+      <option value="free" {{ 'selected' if not eb or eb.kind=='free' }}>بلوك حر (نص وصورة)</option>
+      <option value="service" {{ 'selected' if eb and eb.kind=='service' }}>من خدمة</option>
+      <option value="dept" {{ 'selected' if eb and eb.kind=='dept' }}>من قسم</option>
+    </select>
+    <div id="refWrap" style="margin-top:8px;display:none">
+      <label class="flabel">اختر</label>
+      <select name="ref_id">
+        <option value="">—</option>
+        {% for s in services %}<option value="{{ s.id }}" {{ 'selected' if eb and eb.ref_id==s.id }}>{{ s.name }}</option>{% endfor %}
+        {% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if eb and eb.ref_id==d.id }}>{{ d.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <label class="flabel" style="margin-top:8px">العنوان</label>
+    <input name="title" value="{{ eb.title if eb else '' }}" placeholder="مثال: جلسات الليزر">
+    <label class="flabel" style="margin-top:8px">الوصف</label>
+    <textarea name="body" placeholder="سطر أو سطرين عن البلوك">{{ eb.body if eb else '' }}</textarea>
+    <label class="flabel" style="margin-top:8px">صورة (اختياري)</label>
+    <input type="file" name="file" accept="image/*">
+    <input name="image" value="{{ eb.image if eb else '' }}" placeholder="أو رابط صورة" style="margin-top:6px">
+    <div class="row" style="gap:8px;margin-top:8px">
+      <div style="flex:1"><label class="flabel">نص الزر</label><input name="btn_text" value="{{ eb.btn_text if eb else '' }}" placeholder="احجزي الآن"></div>
+      <div style="flex:1"><label class="flabel">رابط الزر</label><input name="btn_link" value="{{ eb.btn_link if eb else '' }}" placeholder="/booking"></div>
+    </div>
+    <label class="row" style="gap:8px;align-items:center;margin-top:10px;font-size:12.5px">
+      <input type="checkbox" name="visible" value="1" {{ 'checked' if not eb or eb.visible }}> يظهر في الصفحة
+    </label>
+    <button class="btn" style="width:100%;margin-top:10px">{{ 'حفظ التعديل' if eb else 'إضافة البلوك' }}</button>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="ph"><div><div class="t">معاينة على الموبايل</div><div class="s">شكل اللاندنج النهائي بعرض 390</div></div>
+    <a class="mini" href="/landing" target="_blank">فتح الصفحة</a></div>
+  <div style="padding:12px 16px;overflow:auto">
+    <iframe src="/landing" title="معاينة" style="width:390px;height:640px;border:1px solid var(--line);border-radius:12px;background:#fff;display:block;margin:0 auto"></iframe>
+  </div>
+</div>
+
+<style>
+.brow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.brow .bt{font-size:13px;font-weight:700}
+.brow .bs{font-size:11px;color:var(--muted)}
+.brow .bacts{display:flex;gap:5px;flex-wrap:wrap}
+.brow .bacts .mini{min-width:34px;height:30px;display:inline-flex;align-items:center;justify-content:center}
+</style>
+<script>
+(function(){
+  var k=document.getElementById('bkind'), w=document.getElementById('refWrap');
+  function sync(){ if(k&&w) w.style.display = (k.value==='free') ? 'none' : 'block'; }
+  if(k) k.addEventListener('change', sync); sync();
+})();
+</script>
+{% endblock %}

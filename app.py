@@ -388,8 +388,8 @@ _ep('messages', 'view', 'auto_messages', 'settings_messages')
 _ep('messages', 'add', 'msg_new')
 _ep('messages', 'edit', 'msg_save', 'msg_toggle', 'settings_message_save', 'settings_message_reset')
 _ep('messages', 'delete', 'msg_delete')
-_ep('settings', 'view', 'settings', 'landing_settings')
-_ep('settings', 'edit', 'settings_landing_prices', 'landing_settings_save', 'landing_settings_templates', 'landing_settings_image', 'settings_save', 'settings_fonts', 'settings_fonts_upload', 'settings_theme',
+_ep('settings', 'view', 'settings', 'landing_settings', 'landing_blocks_page')
+_ep('settings', 'edit', 'landing_blocks_save', 'landing_blocks_delete', 'landing_blocks_move', 'landing_blocks_toggle', 'settings_landing_prices', 'landing_settings_save', 'landing_settings_templates', 'landing_settings_image', 'settings_save', 'settings_fonts', 'settings_fonts_upload', 'settings_theme',
     'settings_logo', 'settings_logo_remove', 'email_settings', 'email_test', 'settings_reset')
 _ep('backup', 'view', 'backup', 'backup_download')
 _ep('backup', 'add', 'backup_now')
@@ -12625,6 +12625,7 @@ def landing():
                            headline_pre=setting('landing_headline_pre', 'جمالك يبدأ من '),
                            blurb=setting('landing_blurb', 'بشرتك تستاهل عناية حقيقية. ليزر وجلدية وتغذية علاجية بأحدث الأجهزة، وفريق طبي بيسمعك قبل ما يوصف — في مكان هادي وخصوصية كاملة.'),
                            stat_rating=setting('landing_stat_rating', '4.9'),
+                           blocks=[dict(b, img=_landing_block_img(b['image'])) for b in landing_blocks_list(True)],
                            depts=depts, services=services, offers=offers_rows, reviews=LANDING_REVIEWS,
                            depts_label=depts_label, services_label=services_label,
                            team=team, team_label=team_label, stats=stats, branches=branches,
@@ -12662,6 +12663,135 @@ def _landing_numbers(raw):
             d = '20' + d[1:]
         out.append(d)
     return ', '.join(out)
+
+
+def landing_blocks_list(only_visible=False):
+    """بلوكات محتوى اللاندنج اللي المدير بيضيفها — بالترتيب."""
+    try:
+        rows = q("SELECT * FROM landing_blocks" + (" WHERE visible=1" if only_visible else "") +
+                 " ORDER BY position, id")
+    except Exception:
+        rows = []
+    return [dict(r) for r in rows]
+
+
+def _landing_block_img(path):
+    """مسار صورة البلوك: رابط كامل زي ما هو، وإلا من مجلد static."""
+    path = (path or '').strip()
+    if not path:
+        return ''
+    if path.startswith('http://') or path.startswith('https://') or path.startswith('/'):
+        return path
+    return '/static/' + path
+
+
+@app.route('/landing/blocks')
+def landing_blocks_page():
+    """إدارة محتوى اللاندنج — المدير بس."""
+    if (g.get('user') or {}).get('role') != 'manager':
+        abort(403)
+    blocks = [dict(b, img=_landing_block_img(b['image'])) for b in landing_blocks_list()]
+    eb = None
+    _eid = request.args.get('edit', type=int)
+    if _eid:
+        _r = q("SELECT * FROM landing_blocks WHERE id=?", (_eid,), one=True)
+        if _r:
+            eb = dict(_r, img=_landing_block_img(_r['image']))
+    try:
+        depts = q("SELECT id, name FROM departments ORDER BY id")
+    except Exception:
+        depts = []
+    return render_template('landing_blocks.html', active='الإعدادات', blocks=blocks, eb=eb,
+                           services=q("SELECT id, name FROM services WHERE active=1 ORDER BY id"),
+                           depts=depts)
+
+
+@app.route('/landing/blocks/save', methods=['POST'])
+def landing_blocks_save():
+    if (g.get('user') or {}).get('role') != 'manager':
+        abort(403)
+    f = request.form
+    bid = (f.get('id') or '').strip()
+    kind = (f.get('kind') or 'free').strip()
+    ref_id = f.get('ref_id', type=int) or None
+    image = (f.get('image') or '').strip()
+    up = request.files.get('file')
+    if up and up.filename:
+        try:
+            from PIL import Image as _Img
+            im = _Img.open(up.stream).convert('RGB')
+            if im.width > 1400:
+                im = im.resize((1400, int(im.height * 1400 / im.width)), _Img.LANCZOS)
+            up_dir = os.path.join(app.static_folder, 'landing', 'uploads')
+            os.makedirs(up_dir, exist_ok=True)
+            nm = 'blk-%s.jpg' % datetime.datetime.now().strftime('%Y%m%d%H%M%S')
+            im.save(os.path.join(up_dir, nm), 'JPEG', quality=82, optimize=True, progressive=True)
+            image = 'landing/uploads/' + nm
+        except Exception:
+            flash('الصورة ما اترفعتش — جرّب صورة تانية', 'err')
+    title = (f.get('title') or '').strip()
+    body = (f.get('body') or '').strip()
+    btn_text = (f.get('btn_text') or '').strip()
+    btn_link = (f.get('btn_link') or '').strip()
+    visible = 1 if (f.get('visible') or '') in ('1', 'on') else 0
+    if not title:
+        flash('اكتب عنوان البلوك الأول', 'err')
+        return redirect('/landing/blocks')
+    if bid:
+        ex("""UPDATE landing_blocks SET kind=?, ref_id=?, title=?, body=?, image=?, btn_text=?,
+              btn_link=?, visible=? WHERE id=?""",
+           (kind, ref_id, title, body, image, btn_text, btn_link, visible, int(bid)))
+        flash('اتحفظ البلوك', 'ok')
+    else:
+        pos = (q("SELECT COALESCE(MAX(position),0) p FROM landing_blocks", one=True)['p'] or 0) + 1
+        ex("""INSERT INTO landing_blocks(kind,ref_id,title,body,image,btn_text,btn_link,position,visible,created_at)
+              VALUES(?,?,?,?,?,?,?,?,?,?)""",
+           (kind, ref_id, title, body, image, btn_text, btn_link, pos, visible,
+            datetime.datetime.now().isoformat(timespec='minutes')))
+        flash('اتضاف البلوك', 'ok')
+    return redirect('/landing/blocks')
+
+
+@app.route('/landing/blocks/delete', methods=['POST'])
+def landing_blocks_delete():
+    if (g.get('user') or {}).get('role') != 'manager':
+        abort(403)
+    bid = request.form.get('id', type=int)
+    if bid:
+        ex("DELETE FROM landing_blocks WHERE id=?", (bid,))
+        flash('اتحذف البلوك', 'ok')
+    return redirect('/landing/blocks')
+
+
+@app.route('/landing/blocks/move', methods=['POST'])
+def landing_blocks_move():
+    if (g.get('user') or {}).get('role') != 'manager':
+        abort(403)
+    bid = request.form.get('id', type=int)
+    d = (request.form.get('dir') or '').strip()
+    rows = landing_blocks_list()
+    ids = [r['id'] for r in rows]
+    if bid in ids:
+        i = ids.index(bid)
+        j = i - 1 if d == 'up' else i + 1
+        if 0 <= j < len(ids):
+            other = rows[j]['id']
+            p1, p2 = rows[i]['position'], rows[j]['position']
+            ex("UPDATE landing_blocks SET position=? WHERE id=?", (p2, bid))
+            ex("UPDATE landing_blocks SET position=? WHERE id=?", (p1, other))
+            flash('اتغير الترتيب', 'ok')
+    return redirect('/landing/blocks')
+
+
+@app.route('/landing/blocks/toggle', methods=['POST'])
+def landing_blocks_toggle():
+    if (g.get('user') or {}).get('role') != 'manager':
+        abort(403)
+    bid = request.form.get('id', type=int)
+    r = q("SELECT visible FROM landing_blocks WHERE id=?", (bid,), one=True)
+    if r:
+        ex("UPDATE landing_blocks SET visible=? WHERE id=?", (0 if r['visible'] else 1, bid))
+    return redirect('/landing/blocks')
 
 
 @app.route('/landing/settings', methods=['GET', 'POST'])

@@ -121,33 +121,41 @@ function addTip(id,btn){
 }
 </script>
 <style>
-.medrow{border:1px solid #EFE3DC;border-radius:11px;padding:9px 10px;margin-bottom:8px;background:#FFFDFC}
-.medrow .mrow{display:flex;align-items:center;gap:8px}
-.medrow .mrow input{flex:1;font-weight:700}
-.medrow .meddel{width:34px;height:34px;min-width:34px;border:1px solid #F0D5D5;border-radius:9px;background:#FFF1F1;color:#C0392B;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center}
-.medrow .mgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:6px}
-.medrow .mgrid input{font-size:12.5px;padding:8px 6px;text-align:center}
-.medrow .muse{width:100%;margin-top:6px}
-
+.medrow{border:1px solid #EFE3DC;border-radius:10px;padding:6px 8px;margin-bottom:6px;background:#FFFDFC;
+  display:grid;grid-template-columns:1fr 32px;gap:4px 6px;align-items:center}
+.medrow .mname{grid-column:1;grid-row:1;font-weight:700}
+.medrow .meddel{grid-column:2;grid-row:1/span 2;width:32px;height:32px;border:1px solid #F0D5D5;border-radius:9px;
+  background:#FFF1F1;color:#C0392B;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
+.medrow .mgrid{grid-column:1;grid-row:2;display:grid;grid-template-columns:1.1fr 1fr 0.9fr 26px;gap:4px;align-items:center}
+.medrow .mgrid input{font-size:11.5px;padding:6px 4px;text-align:center}
+.medrow .muse{grid-column:1/span 2;grid-row:3;font-size:11.5px;padding:6px;margin-top:2px}
+.medrow .musebtn{width:26px;height:26px;border-radius:8px;border:1px solid #F1E1E7;background:#FBF1F4;color:#B98A98;font-size:14px;line-height:1;padding:0}
+.medrow input::placeholder{font-size:11px}
 </style>
 <script>
 /* أدوية الروشتة: تتملى من قالب الخدمة، وتتعدل/تتحذف للجلسة دي بس — القالب ما بيتغيرش */
 (function(){
-  var rows=document.getElementById('medRows'), empty=document.getElementById('medEmpty'), list=document.getElementById('drugList');
+  var rows=document.getElementById('medRows'), empty=document.getElementById('medEmpty');
   function sync(){ if(empty) empty.style.display = rows.children.length ? 'none' : 'block'; }
   function addRow(m){
     m = m || {};
     var d=document.createElement('div'); d.className='medrow';
-    d.innerHTML='<div class="mrow"><input name="med_name" list="drugList" placeholder="اسم الدواء" autocomplete="off">'+
-      '<button type="button" class="meddel" aria-label="حذف الدواء">×</button></div>'+
-      '<div class="mgrid"><input name="med_dose" placeholder="الجرعة"><input name="med_freq" placeholder="التكرار"><input name="med_dur" placeholder="المدة"></div>'+
-      '<input name="med_usage" class="muse" placeholder="التعليمات (اختياري)">';
+    d.innerHTML='<input class="mname" name="med_name" list="drugList" placeholder="اسم الدواء" autocomplete="off">'+
+      '<button type="button" class="meddel" aria-label="حذف الدواء">×</button>'+
+      '<div class="mgrid"><input name="med_dose" placeholder="الجرعة"><input name="med_freq" placeholder="التكرار"><input name="med_dur" placeholder="المدة"><button type="button" class="musebtn" title="تعليمات" aria-label="تعليمات">+</button></div>';
     rows.appendChild(d);
     d.querySelector('[name=med_name]').value = m.name || '';
     d.querySelector('[name=med_dose]').value = m.dose || '';
     d.querySelector('[name=med_freq]').value = m.freq || '';
     d.querySelector('[name=med_dur]').value = m.dur || '';
-    d.querySelector('[name=med_usage]').value = m.usage || '';
+    var use = m.usage || '';
+    function addUse(){
+      var b=d.querySelector('.musebtn'); if(!b || d.querySelector('.muse')) return;
+      var i=document.createElement('input'); i.className='muse'; i.name='med_usage'; i.placeholder='التعليمات (اختياري)';
+      i.value=use; d.appendChild(i); b.remove(); if(!use) i.focus();
+    }
+    d.querySelector('.musebtn').addEventListener('click', addUse);
+    if(use) addUse();
     d.querySelector('.meddel').addEventListener('click', function(){ d.remove(); sync(); });
     sync();
     return d;

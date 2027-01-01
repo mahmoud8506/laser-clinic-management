@@ -980,6 +980,33 @@ body.tpl-noir .hdr{padding:20px 20px 16px;border-bottom:1px solid #F0E7D9}
 </div>
 {% endif %}
 
+{% if blocks %}
+<div class="sec">
+  <div class="st"><h2>مختارات العيادة</h2><span class="s">خدمات وأقسام نرشحها لك</span></div>
+  <div class="blks">
+    {% for b in blocks %}
+    <a class="blk" href="{{ b.btn_link or booking_url }}">
+      {% if b.img %}<div class="bimg"><img src="{{ b.img }}" alt="{{ b.title }}" loading="lazy" width="480" height="300"></div>{% endif %}
+      <div class="btx">
+        <b>{{ b.title }}</b>
+        {% if b.body %}<span>{{ b.body }}</span>{% endif %}
+        {% if b.btn_text %}<i class="bgo">{{ b.btn_text }}</i>{% endif %}
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+<style>
+.blks{display:grid;gap:12px}
+.blk{display:block;background:#fff;border:1px solid #EFE3DC;border-radius:16px;overflow:hidden;text-decoration:none;color:inherit}
+.blk .bimg img{width:100%;height:auto;display:block;aspect-ratio:16/10;object-fit:cover}
+.blk .btx{padding:12px 14px 14px;text-align:right}
+.blk .btx b{display:block;font-size:15px;color:#5B4438;margin-bottom:4px}
+.blk .btx span{display:block;font-size:12.5px;line-height:1.7;color:#8A7B74}
+.blk .bgo{display:inline-block;margin-top:8px;font-size:12px;font-style:normal;color:#A98352;border:1px solid #E6D3B8;border-radius:11px;padding:5px 12px}
+</style>
+{% endif %}
+
 {% if team %}
 <div class="sec">
   <div class="st"><h2>فريقنا الطبي</h2><span class="s">{{ team_label }}</span></div>
