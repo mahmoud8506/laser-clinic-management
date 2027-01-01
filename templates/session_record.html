@@ -34,6 +34,15 @@
       </div>
     </div>
     <div class="panel">
+      <div class="ph"><div><div class="t">أدوية الروشتة</div><div class="s">بتتملى من قالب الخدمة — وتقدر تعدلها أو تحذفها للجلسة دي</div></div>
+        <button type="button" class="mini" id="addMedBtn">إضافة دواء</button></div>
+      <div style="padding:12px 16px">
+        <div id="medRows"></div>
+        <div id="medEmpty" class="small muted" style="padding:8px 0">لا توجد أدوية — اختر خدمة لها قالب روشتة، أو اضغط «إضافة دواء».</div>
+        <datalist id="drugList">{% for dn in drug_names %}<option value="{{ dn }}">{% endfor %}</datalist>
+      </div>
+    </div>
+    <div class="panel">
       <div class="ph"><div><div class="t">ملاحظات وتقرير الجلسة</div><div class="s">بيظهروا للمريضة في صفحتها</div></div></div>
       <div style="padding:12px 16px">
         <label class="flabel">ملاحظات الجلسة</label>
@@ -110,5 +119,58 @@ function addTip(id,btn){
   ta.value = (ta.value ? ta.value.replace(/\s*$/,'') + '\n' : '') + t;
   ta.focus();
 }
+</script>
+<style>
+.medrow{border:1px solid #EFE3DC;border-radius:11px;padding:9px 10px;margin-bottom:8px;background:#FFFDFC}
+.medrow .mrow{display:flex;align-items:center;gap:8px}
+.medrow .mrow input{flex:1;font-weight:700}
+.medrow .meddel{width:34px;height:34px;min-width:34px;border:1px solid #F0D5D5;border-radius:9px;background:#FFF1F1;color:#C0392B;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center}
+.medrow .mgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:6px}
+.medrow .mgrid input{font-size:12.5px;padding:8px 6px;text-align:center}
+.medrow .muse{width:100%;margin-top:6px}
+
+</style>
+<script>
+/* أدوية الروشتة: تتملى من قالب الخدمة، وتتعدل/تتحذف للجلسة دي بس — القالب ما بيتغيرش */
+(function(){
+  var rows=document.getElementById('medRows'), empty=document.getElementById('medEmpty'), list=document.getElementById('drugList');
+  function sync(){ if(empty) empty.style.display = rows.children.length ? 'none' : 'block'; }
+  function addRow(m){
+    m = m || {};
+    var d=document.createElement('div'); d.className='medrow';
+    d.innerHTML='<div class="mrow"><input name="med_name" list="drugList" placeholder="اسم الدواء" autocomplete="off">'+
+      '<button type="button" class="meddel" aria-label="حذف الدواء">×</button></div>'+
+      '<div class="mgrid"><input name="med_dose" placeholder="الجرعة"><input name="med_freq" placeholder="التكرار"><input name="med_dur" placeholder="المدة"></div>'+
+      '<input name="med_usage" class="muse" placeholder="التعليمات (اختياري)">';
+    rows.appendChild(d);
+    d.querySelector('[name=med_name]').value = m.name || '';
+    d.querySelector('[name=med_dose]').value = m.dose || '';
+    d.querySelector('[name=med_freq]').value = m.freq || '';
+    d.querySelector('[name=med_dur]').value = m.dur || '';
+    d.querySelector('[name=med_usage]').value = m.usage || '';
+    d.querySelector('.meddel').addEventListener('click', function(){ d.remove(); sync(); });
+    sync();
+    return d;
+  }
+  document.getElementById('addMedBtn').addEventListener('click', function(){
+    var r=addRow({}); var i=r.querySelector('[name=med_name]'); if(i) i.focus();
+  });
+  function load(sid){
+    if(!sid) return;
+    fetch('/api/service_presc/'+sid, {credentials:'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        rows.innerHTML='';
+        (j.meds||[]).forEach(function(m){ addRow(m); });
+        sync();
+      }).catch(function(){ sync(); });
+  }
+  document.querySelectorAll('input[name=service_id]').forEach(function(r){
+    r.addEventListener('change', function(){ load(r.value); });
+  });
+  var first=document.querySelector('input[name=service_id]:checked');
+  if(first) load(first.value);
+  sync();
+})();
 </script>
 {% endblock %}

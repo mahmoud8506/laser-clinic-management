@@ -8133,11 +8133,31 @@ def session_record():
             _before = svc['prep'].strip()
         if not _after and (svc['aftercare'] or '').strip():
             _after = svc['aftercare'].strip()
-        # قالب الروشتة المرتبط بالخدمة — بيتطبق على الجلسة الجديدة (القالب نفسه ما بيتغيرش)
-        if (svc['presc_tpl_id'] or 0) and not q("SELECT 1 FROM session_meds WHERE session_id=?", (sid_new,), one=True):
+        # أدوية الروشتة اللي في الصفحة (اتملت من القالب واتعدلت أو اتزودت) — للجلسة دي بس
+        _mnames = request.form.getlist('med_name')
+        _mdose = request.form.getlist('med_dose')
+        _mfreq = request.form.getlist('med_freq')
+        _mdur = request.form.getlist('med_dur')
+        _muse = request.form.getlist('med_usage')
+        _pos = 0
+        _any_med = False
+        for _i, _nm in enumerate(_mnames):
+            _nm = (_nm or '').strip()
+            if not _nm:
+                continue
+            _pos += 1
+            _any_med = True
+            ex("""INSERT INTO session_meds(session_id,name,dose,freq,dur,note,position,usage)
+                  VALUES(?,?,?,?,?,?,?,?)""",
+               (sid_new, _nm,
+                (_mdose[_i].strip() if _i < len(_mdose) else ''),
+                (_mfreq[_i].strip() if _i < len(_mfreq) else ''),
+                (_mdur[_i].strip() if _i < len(_mdur) else ''),
+                '', _pos, (_muse[_i].strip() if _i < len(_muse) else '')))
+        # لو مفيش أدوية مكتوبة: قالب الروشتة المرتبط بالخدمة يتملى لوحده (القالب نفسه ما بيتغيرش)
+        if not _any_med and (svc['presc_tpl_id'] or 0):
             _tpl = q("SELECT * FROM presc_templates WHERE id=?", (svc['presc_tpl_id'],), one=True)
             if _tpl:
-                _pos = 0
                 for _line in (_tpl['body'] or '').splitlines():
                     _parts = [x.strip() for x in _line.split('|')]
                     if not _parts or not _parts[0]:
@@ -8205,7 +8225,29 @@ def session_record():
                                       else [{'id': did, 'name': (_me['name'] if _me else '')}]),
                            sel_doc=did, chips_url='/session/new',
                            patients=q("SELECT * FROM patients ORDER BY name"),
+                           drug_names=[r['name'] for r in q("SELECT DISTINCT name FROM drugs WHERE COALESCE(active,1)=1 ORDER BY name")],
                            services=q("SELECT * FROM services WHERE active=1 ORDER BY id"))
+
+@app.route('/api/service_presc/<int:sid>')
+def api_service_presc(sid):
+    """أدوية قالب الروشتة المرتبط بالخدمة — بتتملى في صفحة تسجيل الجلسة قبل الحفظ."""
+    guard = _session_editor_only()
+    if guard:
+        return guard
+    svc = q("SELECT presc_tpl_id FROM services WHERE id=?", (sid,), one=True)
+    meds = []
+    if svc and svc['presc_tpl_id']:
+        t = q("SELECT body FROM presc_templates WHERE id=?", (svc['presc_tpl_id'],), one=True)
+        for line in ((t['body'] if t else '') or '').splitlines():
+            parts = [x.strip() for x in line.split('|')]
+            if not parts or not parts[0]:
+                continue
+            meds.append({'name': parts[0],
+                         'dose': parts[1] if len(parts) > 1 else '',
+                         'freq': parts[2] if len(parts) > 2 else '',
+                         'dur': parts[3] if len(parts) > 3 else '',
+                         'usage': parts[4] if len(parts) > 4 else ''})
+    return jsonify({'meds': meds})
 
 @app.route('/my-sessions')
 def my_sessions():
