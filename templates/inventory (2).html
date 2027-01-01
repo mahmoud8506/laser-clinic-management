@@ -1,0 +1,179 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}المخزون{% endblock %}
+{% block content %}
+<div class="kpis">
+  <div class="kpi"><div class="ki" style="background:var(--rose-l);color:var(--rose-d)">{{ ic('box',18) }}</div>
+    <div><div class="kl">أصناف المخزون</div><div class="kv num">{{ rows|length }}</div><div class="kc">{{ sections }} أقسام</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--red-l);color:var(--red)">{{ ic('alert',18) }}</div>
+    <div><div class="kl">تحت الحد الأدنى</div><div class="kv num">{{ low }}</div><div class="kc">محتاجة طلب</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--blue-l);color:var(--blue)">{{ ic('refresh',18) }}</div>
+    <div><div class="kl">حركة اليوم</div><div class="kv num">{{ today_moves }}</div><div class="kc">وارد وصرف</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--green-l);color:var(--green)">{{ ic('wallet',18) }}</div>
+    <div><div class="kl">قيمة المخزون</div><div class="kv num">{{ fmt(value) }}</div><div class="kc">بسعر التوريد</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--rose-l);color:var(--rose-d)">{{ ic('chart',18) }}</div>
+    <div><div class="kl">ربح المستهلكات</div><div class="kv num">{{ fmt(profit_month) }}</div><div class="kc">{{ currency }} · الشهر</div></div></div>
+</div>
+
+<div class="panel" style="margin-bottom:14px">
+  <div class="ph"><div><div class="t">تقرير المستهلكات</div>
+    <div class="s">كل صنف: الكمية المستخدمة، سعر التوريد، سعر المستهلك، والربح — بفلتر فترة وقسم</div></div>
+    <a class="btn sm ghost" href="/reports/consumables">{{ ic('chart',15) }} تقرير المستهلكات</a></div>
+</div>
+
+<div class="panel" style="margin-bottom:14px">
+  <div class="ph"><div><div class="t">تنبيه المخزون</div>
+    <div class="s">{{ low_rows|length }} صنف تحت الحد الأدنى{% if mgr_phone %} · بيتبعت على واتساب {{ mgr_phone }}{% endif %}</div></div>
+    {% if wa_low %}<a class="btn sm" target="_blank" rel="noopener" href="{{ wa_low }}" title="إرسال القايمة على واتساب" aria-label="إرسال القايمة على واتساب">{{ ic('wa',14) }}</a>{% endif %}</div>
+  <div style="padding:4px 16px 14px">
+    {% if low_rows %}
+    <div class="lowlist">
+      {% for x in low_rows %}
+      <div class="lowrow">
+        <a class="ln" href="/inventory/{{ x.id }}/history">{{ x.name }}</a>
+        <span class="lv num">متبقي {{ fmt(x.qty) }} {{ x.unit or '' }} · الحد {{ fmt(x.min_qty) }}</span>
+        {% if x.wa %}<a class="mini" target="_blank" rel="noopener" href="{{ x.wa }}" title="إرسال واتساب" aria-label="إرسال واتساب">{{ ic('wa',13) }}</a>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="small" style="color:var(--green);font-weight:600">كل الأصناف فوق الحد الأدنى {{ ic('check',14) }}</div>
+    {% endif %}
+    <div class="tiny muted" style="margin-top:8px">
+      تنبيهات الإيميل اختيارية — <b>غير متاحة على الاستضافة المجانية</b> (بورت الإرسال مقفول عند الاستضافة).
+      {% if user.role == 'manager' %}<a class="lnk" href="/settings">إعدادات الإيميل</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="cols mt14">
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">أصناف المخزون</div><div class="s">الحد الأدنى لكل صنف — عدّليه من هنا على طول</div></div>
+        <div class="row" style="gap:6px">
+          <a class="pill {{ 'on' if low_only }}" href="/inventory?low=1">تحت الحد ({{ alert_items }})</a>
+          <a class="pill {{ 'on' if not low_only }}" href="/inventory">الكل</a>
+        </div></div>
+      <table class="tbl">
+        <thead><tr><th>الصنف</th><th>القسم</th><th>المتاح</th><th>الحد الأدنى</th><th>آخر تعديل سعر/حد</th><th>الحالة</th><th>إضافة كمية</th><th>تعديل</th></tr></thead>
+        <tbody>
+        {% for c in rows %}
+        <tr>
+          <td><a class="tname" style="font-size:11.5px" href="/inventory/{{ c.id }}/history">{{ c.name }}</a></td>
+          <td class="small muted">{{ c.category }}</td>
+          <td class="num">{{ fmt(c.qty) }} {{ c.unit }}</td>
+          <td>
+            <form method="post" action="/inventory/{{ c.id }}/min" class="row" style="gap:4px;align-items:center">
+              <input name="min_qty" value="{{ c.min_qty or 0 }}" class="num" style="height:26px;width:62px;border-radius:7px;border:1px solid var(--line);padding:0 5px;font-size:11px">
+              <button class="mini">حفظ</button>
+            </form>
+          </td>
+          <td class="tiny muted">{% if c.last %}<span title="{{ c.last.field }}: {{ c.last.old_value }} → {{ c.last.new_value }}">{{ ar_ts(c.last.changed_at)[:20] }}</span>{% else %}—{% endif %}</td>
+          <td>{% if c.qty <= c.min_qty %}<span class="badge b-cancel"><i></i>تحت الحد</span>{% else %}<span class="badge b-done"><i></i>متاح</span>{% endif %}</td>
+          <td>
+            <form method="post" action="/inventory/add" style="display:flex;gap:4px">
+              <input type="hidden" name="consumable_id" value="{{ c.id }}">
+              <input name="qty" value="10" class="num" style="width:56px;height:26px;padding:0 6px;font-size:10.5px">
+              <input type="hidden" name="ref" value="تسوية سريعة">
+              <button class="mini">+</button>
+            </form>
+          </td>
+          <td>{% if edit_id == c.id %}<a class="mini" href="/inventory" title="إغلاق">×</a>
+              {% else %}<a class="mini" href="/inventory?edit={{ c.id }}#i{{ c.id }}">تعديل</a>{% endif %}</td>
+        </tr>
+        {% if edit_id == c.id %}
+        <tr class="editrow" id="i{{ c.id }}"><td colspan="8">
+          <form method="post" action="/inventory/item/{{ c.id }}/save" class="editform">
+            <label class="ef"><span>الاسم</span><input name="name" value="{{ c.name }}"></label>
+            <label class="ef"><span>الكمية المتاحة</span><input name="qty" value="{{ fmt(c.qty) }}" class="num"></label>
+            <label class="ef"><span>الحد الأدنى</span><input name="min_qty" value="{{ c.min_qty|int }}" class="num"></label>
+            <label class="ef"><span>سعر التوريد من الشركة</span><input name="unit_cost" value="{{ fmt(c.unit_cost) }}" class="num"></label>
+            <label class="ef"><span>سعر المستهلك</span><input name="consumer_price" value="{{ fmt(c.consumer_price or 0) }}" class="num"></label>
+            <button class="mini go efbtn">حفظ</button>
+            <button class="mini efbtn" style="color:var(--red)"
+                    formaction="/inventory/item/{{ c.id }}/delete"
+                    onclick="return confirm('متأكد من حذف الصنف «{{ c.name }}»؟')">حذف</button>
+          </form>
+        </td></tr>
+        {% endif %}
+        {% if c.hist %}
+        <tr><td colspan="8" style="padding:0 8px 8px">
+          <details><summary style="cursor:pointer;font-size:11px;color:var(--rose-d)">سجل التغييرات ({{ c.hist|length }})</summary>
+            <table class="tbl" style="margin-top:6px">
+              <thead><tr><th>التاريخ</th><th>البند</th><th>قبل</th><th>بعد</th><th>اللي غيّره</th></tr></thead>
+              <tbody>{% for h in c.hist %}<tr>
+                <td class="tiny num">{{ ar_ts(h.changed_at) }}</td><td class="tiny">{{ h.field }}</td>
+                <td class="tiny num">{{ h.old_value or '—' }}</td><td class="tiny num" style="font-weight:600">{{ h.new_value or '—' }}</td>
+                <td class="tiny">{{ h.changed_by or '—' }}</td></tr>{% endfor %}</tbody>
+            </table></details></td></tr>
+        {% endif %}
+        {% endfor %}
+        </tbody>
+      </table>
+      <form method="post" action="/inventory/item/new" style="padding:12px 16px;border-top:1px solid var(--line2)">
+        <div class="small" style="font-weight:600;margin-bottom:6px">صنف جديد</div>
+        <div class="formrow">
+          <div><label class="flabel">الاسم</label><input name="name" required></div>
+          <div><label class="flabel">القسم</label>
+            <select name="category" required>
+              {% for cc in cats %}<option value="{{ cc }}" {{ 'selected' if cc == 'عام' }}>{{ cc }}</option>{% endfor %}
+              <option value="عام">عام</option>
+            </select></div>
+        </div>
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">الوحدة</label><input name="unit" value="قطعة"></div>
+          <div><label class="flabel">الكمية الافتتاحية</label><input name="qty" value="0" class="num"></div>
+        </div>
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">الحد الأدنى</label><input name="min_qty" value="5" class="num"></div>
+          <div><label class="flabel">سعر الوحدة</label><input name="unit_cost" value="0" class="num"></div>
+        </div>
+        <button class="btn ghost sm" style="width:100%;margin-top:10px">إضافة الصنف</button>
+      </form>
+    </div>
+  </div>
+  <div>
+    {% if can_part_t('inventory', 'supply', 'add') %}
+    <div class="panel" style="margin-bottom:14px">
+      <div class="ph"><div><div class="t">توريد جديد</div><div class="s">الصنف + التاريخ + الكمية + سعر الوحدة</div></div></div>
+      <form method="post" action="/inventory/supply" style="padding:12px 16px">
+        <label class="flabel">الصنف</label>
+        <select name="consumable_id" required>
+          {% for it in items_list %}<option value="{{ it.id }}">{{ it.name }}{% if it.unit %} ({{ it.unit }}){% endif %}</option>{% endfor %}
+        </select>
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">التاريخ</label><input type="date" name="date" value="{{ today_iso }}" class="ltr"></div>
+          <div><label class="flabel">الكمية</label><input name="qty" class="num" inputmode="decimal" required></div>
+        </div>
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">سعر الوحدة</label><input name="unit_price" class="num" inputmode="decimal" required></div>
+          <div><label class="flabel">المورّد (اختياري)</label><input name="supplier"></div>
+        </div>
+        <button class="btn sm" style="width:100%;margin-top:10px">تسجيل التوريد</button>
+        <div class="tiny muted" style="margin-top:6px">الكمية بتتضاف للمخزون، وسعر الوحدة بيتحسب كمتوسط مع القديم.</div>
+      </form>
+    </div>
+    {% endif %}
+    <div class="panel">
+      <div class="ph"><div><div class="t">حركة المخزون</div><div class="s">آخر {{ moves|length }} حركة</div></div></div>
+      <div style="padding:6px 16px 12px">
+        {% for m in moves %}
+        <div class="spread" style="padding:7px 0;border-bottom:1px solid var(--line2)">
+          <div><a class="tname" style="font-size:11px" href="/inventory/{{ m.consumable_id }}/history">{{ m.cname }}</a>
+            <div class="tsub">{{ m.ref }} · {{ ar_ts(m.ts)[:16] }}{% if m.unit_cost %} · {{ fmt(m.unit_cost) }} {{ currency }}/{{ m.cunit or 'وحدة' }}{% endif %}</div></div>
+          <div style="text-align:left">
+            <div class="num small" style="color:{{ 'var(--green)' if m.qty>0 else 'var(--red)' }}">{{ '+' if m.qty>0 else '−' }} {{ fmt(m.qty|abs) }}</div>
+            {% if m.total_cost %}<div class="tiny muted num">{{ fmt(m.total_cost) }} {{ currency }}</div>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">طلب توريد مقترح</div><div class="s">{{ low }} أصناف تحت الحد الأدنى</div></div></div>
+      <div style="padding:14px 16px">
+        <div class="small ink2">يقترح طلب توريد بـ {{ fmt(suggest) }} {{ currency }} لتغطية الأصناف الناقصة.</div>
+        <button class="btn ghost sm" style="margin-top:10px">إنشاء طلب توريد</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

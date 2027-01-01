@@ -1,0 +1,165 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}مستحقات الطبيب{% endblock %}
+{% block content %}
+<div class="kpis">
+  <a class="kpi" href="/dues?p={{ period }}#dues-table" style="text-decoration:none;color:inherit;cursor:pointer">
+    <div class="ki" style="background:var(--rose-l);color:var(--rose-d)">{{ ic('coin',18) }}</div>
+    <div><div class="kl">إجمالي المستحقات</div><div class="kv num">{{ fmt(total) }}</div><div class="kc">{{ label }}</div></div></a>
+  <a class="kpi" href="/dues?p={{ period }}#dues-table" style="text-decoration:none;color:inherit;cursor:pointer">
+    <div class="ki" style="background:var(--green-l);color:var(--green)">{{ ic('check',18) }}</div>
+    <div><div class="kl">مدفوع</div><div class="kv num">{{ fmt(paid) }}</div><div class="kc">مسجل في الصرف</div></div></a>
+  <a class="kpi" href="/dues?p={{ period }}#dues-table" style="text-decoration:none;color:inherit;cursor:pointer">
+    <div class="ki" style="background:var(--amber-l);color:var(--amber)">{{ ic('clock',18) }}</div>
+    <div><div class="kl">مستحق</div><div class="kv num">{{ fmt(unpaid) }}</div><div class="kc">باقي الصرف</div></div></a>
+  <a class="kpi" href="/dues?p={{ period }}#dues-table" style="text-decoration:none;color:inherit;cursor:pointer">
+    <div class="ki" style="background:var(--blue-l);color:var(--blue)">{{ ic('cal',18) }}</div>
+    <div><div class="kl">جلسات الفترة</div><div class="kv num">{{ sessions }}</div><div class="kc">{{ label }}</div></div></a>
+</div>
+
+<div class="cols mt14">
+  <div>
+    <div class="panel" id="dues-table">
+      <div class="ph"><div><div class="t">مستحقات الطبيب</div><div class="s">نسبة × (إجمالي الجلسة − مستهلكاتها بسعر المستهلك)، أو مبلغ ثابت يكتبه المدير</div></div>
+        <div class="pills">
+          <a class="pill {{ 'on' if period=='today' }}" href="/dues?p=today{{ ('&d=' ~ sel_doc) if sel_doc else '' }}">اليوم</a>
+          <a class="pill {{ 'on' if period=='week' }}" href="/dues?p=week{{ ('&d=' ~ sel_doc) if sel_doc else '' }}">الأسبوع</a>
+          <a class="pill {{ 'on' if period=='month' }}" href="/dues?p=month{{ ('&d=' ~ sel_doc) if sel_doc else '' }}">الشهر</a>
+          <form method="get" action="/dues" style="margin:0;display:flex;gap:4px;align-items:center">
+            <input type="hidden" name="p" value="{{ period }}">
+            <select name="d" onchange="this.form.submit()" style="height:26px;font-size:10.5px;border-radius:8px;border:1px solid var(--line)">
+              <option value="">كل الأطباء</option>
+              {% for d in docs_all %}<option value="{{ d.id }}" {{ 'selected' if sel_doc == d.id }}>{{ d.name }}</option>{% endfor %}
+            </select>
+            <select name="sort" onchange="this.form.submit()" style="height:26px;font-size:10.5px;border-radius:8px;border:1px solid var(--line)">
+              <option value="due" {{ 'selected' if sort=='due' }}>ترتيب: المستحق</option>
+              <option value="sessions" {{ 'selected' if sort=='sessions' }}>ترتيب: الجلسات</option>
+              <option value="paid" {{ 'selected' if sort=='paid' }}>ترتيب: المصروف</option>
+              <option value="name" {{ 'selected' if sort=='name' }}>ترتيب: الاسم</option>
+            </select>
+          </form>
+          <a class="pill" href="/dues.xlsx?p={{ period }}{{ ('&d=' ~ sel_doc) if sel_doc else '' }}{{ ('&sort=' ~ sort) if sort else '' }}">تنزيل (Excel)</a>
+          <a class="pill" href="/dues.pdf?p={{ period }}{{ ('&d=' ~ sel_doc) if sel_doc else '' }}{{ ('&sort=' ~ sort) if sort else '' }}">تنزيل (PDF)</a>
+        </div></div>
+      <table class="tbl">
+        <thead><tr><th>الطبيب</th><th>جلسات</th><th>إجمالي الجلسات</th><th>مستهلكات</th><th>الأساس</th>
+          <th>النسبة</th><th>المستحق</th><th>المصروف</th><th>رصيد سابق</th><th>الباقي</th><th>صرف</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr class="duerow" data-href="/doctors/{{ r.id }}" style="cursor:pointer">
+          <td><div class="tname" style="font-size:11.5px">{{ r.name }}</div><div class="tsub">{{ r.specialty }}</div></td>
+          <td class="num">{{ r.sessions }}</td>
+          <td class="num">{{ fmt(r.gross) }}</td>
+          <td class="num muted">{{ fmt(r.cost) }}</td>
+          <td class="num">{{ fmt(r.base) }}</td>
+          <td class="small">{{ r.pct or r.method }}</td>
+          <td class="num" style="font-weight:600">{{ fmt(r.due) }}</td>
+          <td class="num">{{ fmt(r.paid) }}</td>
+          <td class="num {% if r.opening < 0 %}muted{% endif %}">{{ fmt(r.opening) }}</td>
+          <td class="num" style="font-weight:700;color:{{ 'var(--red)' if r.balance > 0 else 'var(--green)' }}">{{ fmt(r.balance) }}</td>
+          <td>
+            <form method="post" action="/dues/pay" style="display:flex;gap:4px">
+              <input type="hidden" name="doctor_id" value="{{ r.doc.id }}">
+              <input name="amount" value="{{ r.due|round(2) }}" class="num" style="width:70px;height:26px;padding:0 6px;font-size:10.5px">
+              <button class="mini">صرف</button>
+            </form>
+            <div class="pills" style="gap:4px;margin-top:4px">
+              <a class="pill" style="height:26px;padding:0 9px;font-size:10px" href="/doctors/{{ r.doc.id }}/dues.pdf?p={{ period }}">{{ ic('print',15) }} الإدارة</a>
+              <a class="pill" style="height:26px;padding:0 9px;font-size:10px" href="/doctors/{{ r.doc.id }}/mydues.pdf?p={{ period }}">{{ ic('print',15) }} الطبيبة</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr style="font-weight:700;background:#FBF6F3">
+          <td>الإجمالي</td><td class="num">{{ tot.sessions }}</td><td class="num">{{ fmt(tot.gross) }}</td>
+          <td class="num">{{ fmt(tot.cost) }}</td><td class="num">{{ fmt(tot.base) }}</td><td></td>
+          <td class="num">{{ fmt(tot.due) }}</td><td class="num">{{ fmt(tot.paid) }}</td>
+          <td class="num">{{ fmt(tot.opening) }}</td><td class="num">{{ fmt(tot.balance) }}</td><td></td>
+        </tr></tfoot>
+      </table>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">{{ detail.name if detail else '—' }}</div><div class="s">{{ label }} · تفصيل الحساب</div></div></div>
+      {% if detail %}
+      <div style="padding:12px 16px">
+        <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)"><span class="small muted">عدد الجلسات</span><span class="num small">{{ detail.sessions }}</span></div>
+        <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)"><span class="small muted">إجمالي الجلسات (شامل المستهلكات)</span><span class="num small">{{ fmt(detail.gross) }}</span></div>
+        <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)"><span class="small muted">مستهلكات بسعر المستهلك</span><span class="num small">− {{ fmt(detail.cost) }}</span></div>
+        <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)"><span class="small muted">الأساس</span><span class="num small">{{ fmt(detail.base) }}</span></div>
+        <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)"><span class="small muted">الطريقة</span><span class="small">{{ detail.method }}</span></div>
+        <div class="spread" style="padding:8px 0"><span class="small" style="font-weight:600">المستحق</span><span class="num" style="font-weight:700">{{ fmt(detail.due) }}</span></div>
+      </div>
+      {% endif %}
+    </div>
+    <div class="panel" style="margin-bottom:14px">
+      <div class="ph"><div><div class="t">فاتورة تسليم مستحقات</div>
+        <div class="s">بتتسجل كمسلّمة في حساب الطبيبة، وبعدها المتبقي بيتحدث</div></div></div>
+      <form method="post" action="/dues/handover" style="padding:12px 16px">
+        <div class="formrow">
+          <div><label class="flabel">الطبيبة</label>
+            <select name="doctor_id" required>
+              {% for d in docs_all %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+            </select></div>
+          <div><label class="flabel">المبلغ المسلّم</label>
+            <input name="amount" class="num" inputmode="decimal" placeholder="0" required></div>
+        </div>
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">الفترة</label>
+            <select name="p">
+              <option value="today">اليوم</option>
+              <option value="week">آخر 7 أيام</option>
+              <option value="month" selected>الشهر</option>
+              <option value="range">فترة مخصصة</option>
+            </select></div>
+          <div><label class="flabel">تاريخ التسليم</label>
+            <input type="date" name="date" value="{{ today_iso }}" class="num"></div>
+        </div>
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">من (للفترة المخصصة)</label><input type="date" name="from" class="num"></div>
+          <div><label class="flabel">إلى</label><input type="date" name="to" class="num"></div>
+        </div>
+        <label class="flabel" style="margin-top:8px">ملاحظة على الفاتورة (اختياري)</label>
+        <input name="note" placeholder="مثلاً: تسليم مستحقات شهر ديسمبر">
+        <button class="btn sm" style="width:100%;margin-top:8px">تسليم وإصدار الفاتورة (PDF)</button>
+      </form>
+      {% if handovers %}
+      <div style="padding:0 16px 14px">
+        <div class="tiny muted" style="margin-bottom:6px">آخر فواتير التسليم</div>
+        {% for h in handovers %}
+        <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)">
+          <div><div class="small">{{ h.dname }} · {{ fmt(h.amount) }} {{ currency }}</div>
+            <div class="tiny muted">{{ h.ts[:10] }} · {{ h.period_label or '—' }}</div></div>
+          <a class="mini" href="/dues/handover/{{ h.id }}.pdf">فاتورة</a>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">آخر الصرف</div><div class="s">مسجل</div></div></div>
+      <div style="padding:8px 16px 14px">
+        {% for p in last %}
+        <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)">
+          <div><div class="small">{{ p.dname }} <span class="tiny muted">· سند #{{ p.id }}</span></div>
+            <div class="tiny muted">{{ p.ts[:10] }} · {{ p.note }}</div></div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span class="num small">{{ fmt(p.amount) }}</span>
+            <a class="mini" href="/payouts/{{ p.id }}/voucher.pdf" target="_blank" rel="noopener">سند</a></div></div>
+        {% endfor %}
+        {% if not last %}<div class="small muted">لا يوجد صرف مسجل</div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  document.querySelectorAll('tr.duerow').forEach(function(tr){
+    tr.addEventListener('click', function(e){
+      if (e.target.closest('a,button,form,input,select,textarea,label')) return;
+      var h = tr.getAttribute('data-href'); if (h) location.href = h;
+    });
+  });
+})();
+</script>
+{% endblock %}

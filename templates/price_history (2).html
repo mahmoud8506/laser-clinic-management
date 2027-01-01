@@ -1,0 +1,23 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}سجل الأسعار{% endblock %}
+{% block content %}
+<div class="rhead">
+  <div><div class="rt">سجل الأسعار — {{ s.name }}</div>
+    <div class="rs">كل تغيير في السعر أو المكونات، مين غيّره وامتى. السعر الحالي: {{ fmt(s.price) }} {{ currency }}</div></div>
+  <div class="racts"><a class="btn sm ghost" href="/services">رجوع للخدمات</a></div>
+</div>
+<div class="rsec">
+  <table class="tbl">
+    <thead><tr><th>التاريخ</th><th>البند</th><th>قبل</th><th>بعد</th><th>اللي غيّره</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td class="small num" style="white-space:nowrap">{{ r.at }}</td>
+      <td class="small">{{ r.field }}</td>
+      <td class="num">{{ r.old }}</td>
+      <td class="num" style="font-weight:600">{{ r.new }}</td>
+      <td class="small">{{ r.by }}</td></tr>
+    {% endfor %}
+    {% if not rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:16px">لا توجد تغييرات مسجلة لحد دلوقتي</td></tr>{% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

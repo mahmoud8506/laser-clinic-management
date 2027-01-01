@@ -1,0 +1,18 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}سجل العمليات{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="ph"><div><div class="t">سجل من عمل ماذا</div><div class="s">{{ total }} عملية مسجلة</div></div>
+    <a class="lnk" href="/settings">الإعدادات ←</a></div>
+  <table class="tbl">
+    <thead><tr><th>الوقت</th><th>المستخدم</th><th>الدور</th><th>العملية</th><th>التفاصيل</th><th>العنوان</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td class="num" style="font-size:10.5px">{{ r.ts.replace('T',' ') }}</td>
+      <td>{{ fname(r.user_name) }}</td><td class="small muted">{{ role_ar(r.role) }}</td>
+      <td>{{ r.action }}</td><td class="small muted">{{ r.detail[:60] }}</td>
+      <td class="tiny muted ltr">{{ r.ip }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

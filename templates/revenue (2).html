@@ -1,0 +1,136 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}الإيراد والتقارير{% endblock %}
+{% block content %}
+{% set qs = 'p=' ~ period ~ '&from=' ~ frm ~ '&to=' ~ to ~ (('&doc=' ~ sel_doc) if sel_doc else '') %}
+<div class="panel" style="margin-bottom:14px">
+  <div class="ph"><div><div class="t">الفترة والفلتر</div>
+    <div class="s">{{ label }}{% if doc_name %} · {{ doc_name }}{% endif %}</div></div>
+    <div class="racts">
+      <a class="btn sm ghost" href="/revenue.pdf?{{ qs }}">{{ ic('download',15) }} PDF</a>
+      <a class="btn sm ghost" href="/revenue.xlsx?{{ qs }}">{{ ic('download',15) }} Excel</a>
+      <a class="btn sm" href="/revenue/profit.pdf?{{ qs }}">{{ ic('chart',15) }} تقرير الأرباح PDF</a>
+      <a class="btn sm ghost" href="/revenue/profit.xlsx?{{ qs }}">{{ ic('download',15) }} الأرباح Excel</a>
+      <a class="btn sm ghost" href="/reports/consumables">{{ ic('box',15) }} تقرير المستهلكات</a>
+    </div></div>
+  <div style="padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+    <div class="row" style="gap:6px">
+      <a class="pill {{ 'on' if period == 'today' }}" href="/revenue?p=today{{ ('&doc=' ~ sel_doc) if sel_doc else '' }}">اليوم</a>
+      <a class="pill {{ 'on' if period == 'week' }}" href="/revenue?p=week{{ ('&doc=' ~ sel_doc) if sel_doc else '' }}">الأسبوع</a>
+      <a class="pill {{ 'on' if period == 'month' }}" href="/revenue?p=month{{ ('&doc=' ~ sel_doc) if sel_doc else '' }}">الشهر</a>
+      <a class="pill {{ 'on' if period == 'custom' }}" href="/revenue?p=custom&from={{ frm }}&to={{ to }}{{ ('&doc=' ~ sel_doc) if sel_doc else '' }}">من–إلى</a>
+    </div>
+    <form method="get" action="/revenue" class="row" style="gap:8px;align-items:flex-end;margin:0">
+      <input type="hidden" name="p" value="custom">
+      <div><label class="flabel">من</label><input type="date" name="from" value="{{ frm }}" class="ltr" style="height:30px"></div>
+      <div><label class="flabel">إلى</label><input type="date" name="to" value="{{ to }}" class="ltr" style="height:30px"></div>
+      <div><label class="flabel">الطبيب/الطبيبة</label>
+        <select name="doc" style="height:30px;min-width:150px">
+          <option value="">كل الأطباء</option>
+          {% for d in docs_list %}<option value="{{ d.id }}" {{ 'selected' if sel_doc == d.id }}>{{ d.name }}</option>{% endfor %}
+        </select></div>
+      <button class="btn sm">عرض</button>
+    </form>
+    <a class="lnk" href="/reports" style="margin-inline-start:auto">التقارير الكاملة ←</a>
+  </div>
+</div>
+
+<div class="kpis" style="margin-bottom:10px">
+  <div class="kpi"><div class="ki" style="background:var(--blue-l);color:var(--blue)">{{ ic('chart',18) }}</div>
+    <div><div class="kl">إيراد شهر {{ month.label }}</div><div class="kv num">{{ fmt(month.rev) }}</div><div class="kc">{{ currency }} · الشهر الحالي</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--rose-l);color:var(--rose-d)">{{ ic('wallet',18) }}</div>
+    <div><div class="kl">مصاريف شهر {{ month.label }}</div><div class="kv num">{{ fmt(month.exp) }}</div><div class="kc"><a class="lnk" href="/expenses?p=month">المصاريف ←</a></div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--green-l);color:var(--green)">{{ ic('check',18) }}</div>
+    <div><div class="kl">صافي شهر {{ month.label }}</div><div class="kv num">{{ fmt(month.net) }}</div><div class="kc">بعد المستهلكات والمستحقات والمصاريف</div></div></div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="ki" style="background:var(--green-l);color:var(--green)">{{ ic('wallet',18) }}</div>
+    <div><div class="kl">إيراد الفترة</div><div class="kv num">{{ fmt(rev.total) }}</div><div class="kc">{{ rev.count }} خدمة · {{ label }}</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--blue-l);color:var(--blue)">{{ ic('check',18) }}</div>
+    <div><div class="kl">محصّل</div><div class="kv num">{{ fmt(rev.collected) }}</div><div class="kc">جلسات مغلقة</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--amber-l);color:var(--amber)">{{ ic('clock',18) }}</div>
+    <div><div class="kl">متبقي على المريضات</div><div class="kv num">{{ fmt(rev.remaining) }}</div><div class="kc">مواعيد مفتوحة</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--rose-l);color:var(--rose-d)">{{ ic('box',18) }}</div>
+    <div><div class="kl">تكلفة المستهلكات (توريد)</div><div class="kv num">{{ fmt(rev.cost) }}</div><div class="kc">خصم من المخزون</div></div></div>
+</div>
+
+<div class="cols mt14">
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">الإيراد</div><div class="s">{{ fmt(week|sum(attribute='value')) }} {{ currency }} · {{ label }}</div></div></div>
+      <div class="chart" style="height:132px">
+        {% set peak = (week|map(attribute='value')|max) or 1 %}
+        {% for w in week %}<div class="barw {% if w.today %}on{% endif %}"><div class="b" style="height:{{ ((w.value/peak)*122)|round|int }}px"></div><div class="l">{{ w.label }}</div></div>{% endfor %}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">أرباح العيادة</div><div class="s">الإيراد − المستهلكات − المستحقات · {{ label }}</div></div></div>
+      <table class="tbl">
+        <thead><tr><th>القسم</th><th>خدمات</th><th>الإيراد</th><th>المستهلكات</th><th>الصافي</th><th>هامش %</th></tr></thead>
+        <tbody>
+        {% for c in cats %}
+        <tr><td>{{ c.cat }}</td><td class="num">{{ c.n }}</td><td class="num">{{ fmt(c.rev) }}</td>
+          <td class="num muted">{{ fmt(c.cost) }}</td><td class="num" style="font-weight:600">{{ fmt(c.rev-c.cost) }}</td>
+          <td class="num">{{ (100 * (c.rev - c.cost) / c.rev)|round|int if c.rev else 0 }}%</td></tr>
+        {% endfor %}
+        {% if not cats %}<tr><td colspan="6" class="small muted" style="text-align:center;padding:14px">لا توجد جلسات في الفترة دي</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">التحصيل</div><div class="s">{{ fmt(rev.collected) }} {{ currency }}</div></div></div>
+      <div style="padding:10px 16px 14px">
+        {% for p in pays %}
+        <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)">
+          <span class="small">{{ p.pm or '—' }}</span><span class="num small">{{ fmt(p.v) }}</span></div>
+        {% endfor %}
+        {% if not pays %}<div class="small muted">لا يوجد تحصيل في الفترة</div>{% endif %}
+        <div class="spread" style="padding:8px 0"><span class="small muted">متبقي على المريضات</span><span class="num small">{{ fmt(rev.remaining) }}</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">مستحقات الأطباء</div><div class="s">{{ fmt(dues_total) }} {{ currency }} · {{ label }}</div></div>
+        <a class="lnk" href="/dues">التفاصيل ←</a></div>
+      <div style="padding:8px 16px 14px">
+        {% for d in dues if d.due %}
+        <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)">
+          <span class="small">{{ d.name }}</span><span class="num small">{{ fmt(d.due) }}</span></div>
+        {% endfor %}
+        <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)">
+          <span class="small">المصاريف الأخرى</span><span class="num small">{{ fmt(exp_total) }}</span></div>
+        <div class="spread" style="padding:8px 0"><span class="small muted">صافي الفترة بعد المستحقات والمصاريف</span>
+          <span class="num small" style="font-weight:600">{{ fmt(net) }}</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cols mt14">
+  <div class="panel">
+    <div class="ph"><div><div class="t">الإيراد لكل طبيبة</div><div class="s">{{ by_doc|length }} طبيبة · {{ label }}</div></div></div>
+    <table class="tbl">
+      <thead><tr><th>الطبيبة</th><th>جلسات</th><th>الإيراد</th></tr></thead>
+      <tbody>
+      {% for r in by_doc %}
+      <tr><td class="small">{{ r.name }}</td><td class="num">{{ r.n }}</td><td class="num">{{ fmt(r.gross) }} {{ currency }}</td></tr>
+      {% endfor %}
+      {% if not by_doc %}<tr><td colspan="3" class="small muted" style="text-align:center;padding:14px">لا توجد جلسات في الفترة</td></tr>{% endif %}
+      </tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <div class="ph"><div><div class="t">الإيراد لكل خدمة</div><div class="s">{{ by_svc|length }} خدمة · {{ label }}</div></div>
+      <a class="btn sm ghost" href="/revenue/by.xlsx?{{ qs }}">{{ ic('download',15) }} Excel</a></div>
+    <table class="tbl">
+      <thead><tr><th>الخدمة</th><th>القسم</th><th>جلسات</th><th>الإيراد</th></tr></thead>
+      <tbody>
+      {% for r in by_svc %}
+      <tr><td class="small">{{ r.name }}</td><td class="small muted">{{ r.category or '—' }}</td><td class="num">{{ r.n }}</td><td class="num">{{ fmt(r.gross) }} {{ currency }}</td></tr>
+      {% endfor %}
+      {% if not by_svc %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">لا توجد جلسات في الفترة</td></tr>{% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

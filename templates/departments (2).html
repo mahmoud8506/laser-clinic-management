@@ -1,0 +1,84 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}الأقسام{% endblock %}
+{% block content %}
+<div class="panel" style="margin-bottom:14px">
+  <div class="ph"><div><div class="t">الأقسام</div><div class="s">{{ rows|length }} قسم · كل قسم فيه خدماته</div></div>
+    <a class="btn sm" href="#newdept">+ قسم جديد</a></div>
+</div>
+
+<div class="cols">
+  <div>
+    {% for r in rows %}
+    <div class="panel" style="margin-bottom:12px">
+      <div class="ph">
+        <div><div class="t">{{ r.d.name }}</div>
+          <div class="s">{{ r.n }} خدمة · ترتيب {{ r.d.sort }}{% if not r.d.active %} · موقوف{% endif %}</div></div>
+        <div class="row" style="gap:5px">
+          <form method="post" action="/departments/{{ r.d.id }}/move" style="margin:0">
+            <input type="hidden" name="dir" value="up"><button class="mini">▲</button></form>
+          <form method="post" action="/departments/{{ r.d.id }}/move" style="margin:0">
+            <input type="hidden" name="dir" value="down"><button class="mini">▼</button></form>
+          <form method="post" action="/departments/{{ r.d.id }}/toggle" style="margin:0">
+            <button class="mini">{{ 'إيقاف' if r.d.active else 'تشغيل' }}</button></form>
+          <form method="post" action="/departments/{{ r.d.id }}/delete" style="margin:0"
+                onsubmit="return confirm('متأكد من حذف قسم «{{ r.d.name }}»؟')">
+            <button class="mini" style="color:var(--red)">حذف</button></form>
+        </div>
+      </div>
+      <div class="tblwrap">
+      <table class="tbl">
+        <thead><tr><th>الخدمة</th><th>المدة</th><th>السعر</th><th>الحالة</th></tr></thead>
+        <tbody>
+        {% for s in r.svcs %}
+        <tr><td class="small">{{ s.name }}</td><td class="num">{{ s.minutes }} د</td>
+          <td class="num">{{ fmt(s.price) }}</td>
+          <td>{% if s.active %}<span class="badge b-done"><i></i>شغالة</span>{% else %}<span class="badge b-cancel"><i></i>موقوفة</span>{% endif %}</td></tr>
+        {% endfor %}
+        {% if not r.svcs %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">لا توجد خدمات في القسم ده</td></tr>{% endif %}
+        </tbody>
+      </table>
+      </div>
+      <details style="padding:10px 16px">
+        <summary class="mini" style="cursor:pointer;display:inline-block">تعديل القسم / نقل خدمات</summary>
+        <form method="post" action="/departments/{{ r.d.id }}/save" class="formrow" style="margin-top:8px">
+          <div><label class="flabel">الاسم</label><input name="name" value="{{ r.d.name }}"></div>
+          <div><label class="flabel">ملاحظة</label><input name="note" value="{{ r.d.note or '' }}"></div>
+          <div style="align-self:flex-end"><label class="small" style="display:flex;gap:6px;align-items:center">
+            <input type="checkbox" name="active" value="1" {{ 'checked' if r.d.active }} style="width:15px;height:15px"> شغال</label></div>
+          <div style="align-self:flex-end"><button class="mini">حفظ</button></div>
+        </form>
+        <form method="post" action="/departments/{{ r.d.id }}/assign" style="margin-top:8px">
+          <div class="small muted" style="margin-bottom:6px">انقلي خدمات للقسم ده:</div>
+          <div class="grid-2" style="gap:5px">
+            {% for s in all_services if s.department_id != r.d.id %}
+            <label class="svc" style="display:flex;gap:7px;align-items:center">
+              <input type="checkbox" name="service_id" value="{{ s.id }}" style="width:14px;height:14px">
+              <span class="small">{{ s.name }}</span></label>
+            {% endfor %}
+          </div>
+          <button class="mini" style="margin-top:8px">نقل للقسم</button>
+        </form>
+      </details>
+    </div>
+    {% endfor %}
+    {% if not rows %}<div class="panel"><div style="padding:18px" class="small muted">لا توجد أقسام لسه</div></div>{% endif %}
+  </div>
+  <div>
+    <div class="panel" id="newdept">
+      <div class="ph"><div><div class="t">قسم جديد</div><div class="s">بيتضاف في آخر الترتيب</div></div></div>
+      <form method="post" action="/departments/new" style="padding:12px 16px">
+        <label class="flabel">اسم القسم</label><input name="name" required>
+        <label class="flabel" style="margin-top:8px">ملاحظة</label><input name="note">
+        <button class="btn ghost sm" style="width:100%;margin-top:10px">إضافة القسم</button>
+      </form>
+    </div>
+    {% if free %}
+    <div class="panel">
+      <div class="ph"><div><div class="t">خدمات بدون قسم</div><div class="s">{{ free|length }} خدمة</div></div></div>
+      <div style="padding:10px 16px" class="small">
+        {% for s in free %}<div style="padding:4px 0;border-bottom:1px solid var(--line2)">{{ s.name }}</div>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

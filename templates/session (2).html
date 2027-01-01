@@ -1,0 +1,168 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}الجلسة والتحصيل{% endblock %}
+{% block content %}
+<div class="cols">
+  <div>
+    <div class="panel">
+      <div class="ph"><div class="row" style="gap:10px">{{ pat_ava({"photo": a.pphoto}, 34) }}
+        <div><div class="t">{{ a.pname }}{{ wa_icon(a.pphone, a.pname) }}</div><div class="s">ملف {{ a.pcode }} · {{ a.page }} سنة{% if a.notes %} · {{ a.notes }}{% endif %}</div></div></div>
+        <div class="row" style="gap:6px;align-items:center">{{ badge(a.status) }}
+          <a class="mini" href="/sessions/{{ a.id }}/invoice.pdf" target="_blank" rel="noopener">فاتورة</a>
+          <a class="mini" href="/sessions/{{ a.id }}/aftercare.pdf" target="_blank" rel="noopener">طباعة التعليمات</a>
+        </div></div>
+      <div style="padding:12px 16px">
+        <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">الخدمة</span><span class="small">{{ a.sname }} · {{ a.smin }} دقيقة</span></div>
+        <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">الطبيب/الطبيبة</span><span class="small">{{ a.dname }}</span></div>
+        <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">الغرفة</span>
+          <form method="post" action="/appointments/{{ a.id }}/room" style="margin:0">
+            <input type="hidden" name="next" value="/sessions/{{ a.id }}">
+            <select name="room_id" onchange="this.form.submit()" style="height:26px;font-size:10.5px;width:130px">
+              <option value="">—</option>
+              {% for r in rooms_list %}<option value="{{ r.id }}" {{ 'selected' if a.room_id==r.id }}>{{ r.name }}</option>{% endfor %}
+            </select>
+          </form>
+        </div>
+        {% if had_offer and svc_price > a.price %}
+        <div class="spread" style="padding:5px 0"><span class="small muted">سعر الخدمة قبل الخصم</span><span class="small num muted" style="text-decoration:line-through">{{ fmt(svc_price) }} {{ currency }}</span></div>
+        <div class="spread" style="padding:5px 0"><span class="small muted">بعد خصم العرض</span><span class="small num" style="color:var(--rose-d);font-weight:600">{{ fmt(a.price) }} {{ currency }}</span></div>
+        {% else %}
+        <div class="spread" style="padding:5px 0"><span class="small muted">سعر الخدمة</span><span class="small num">{{ fmt(a.price) }} {{ currency }}</span></div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">المستهلكات من المخزون</div><div class="s">{{ items|length }} صنف</div></div></div>
+      <table class="tbl">
+        <thead><tr><th>الصنف</th><th>الكمية المستخدمة</th><th>المتبقي في المخزون</th>{% if user.role == 'manager' %}<th>التكلفة</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for c in items %}
+        <tr><td class="small">{{ c.name }}</td>
+          <td class="num">{{ fmt(c.use_qty) }} {{ c.unit }}</td>
+          <td class="num muted">{{ fmt(c.stock) }}</td>
+          {% if user.role == 'manager' %}<td class="num">{{ fmt(c.use_qty * c.unit_cost) }} {{ currency }}</td>{% endif %}</tr>
+        {% else %}
+        <tr><td colspan="4" class="small muted">لا يوجد مستهلكات مربوطة بالخدمة دي{% if user.role == 'manager' %} — اربطيها من «الخدمات والأسعار»{% endif %}.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if user.role == 'manager' and items %}
+      <div class="rnote" style="margin:10px 16px 14px">تكلفة المستهلكات المحسوبة للجلسة: {{ fmt(est_cost) }} {{ currency }} — بتتخصم من المخزون تلقائي وتتحسب من أسعار الأصناف.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">سعر الجلسة</div><div class="s">السعر والخصم بيتحددوا من الإدارة</div></div></div>
+      <form method="post" action="/sessions/{{ a.id }}/close" style="padding:12px 16px">
+        {% if user.role != 'manager' %}
+        <div class="rnote" style="margin:0 0 10px">السعر والخصم بيتحددوا من الإدارة — كمّلي بيانات الجلسة واحفظي.</div>
+        {% else %}
+        {% if est_charge %}
+        <div class="rnote" style="margin:0 0 10px;display:flex;justify-content:space-between;gap:8px">
+          <span>مستهلكات الجلسة (بسعر المستهلك)</span>
+          <b class="num">{{ fmt(est_charge) }} {{ currency }}</b>
+        </div>
+        {% endif %}
+        <div class="formrow">
+          <div><label class="flabel">السعر النهائي</label><input name="price" id="pxPrice" value="{{ a.price }}" class="num"></div>
+          <div><label class="flabel">الخصم</label><input name="discount" id="pxDisc" value="0" class="num"></div>
+        </div>
+        {% endif %}
+        {% if user.role == 'manager' and doc %}
+        <div class="rnote" style="margin:10px 0;line-height:1.9">
+          <div class="spread"><span>الجلسة (بعد الخصم)</span><b class="num" id="bkSession">—</b></div>
+          <div class="spread"><span>مستهلكات بسعر المستهلك (تدفعها المريضة)</span><b class="num" id="bkCons">{{ fmt(est_charge) }}</b></div>
+          <div class="spread"><span>إجمالي اللي تدفعه المريضة</span><b class="num" id="bkTotal">—</b></div>
+          <div class="spread" style="border-top:1px solid var(--line2);padding-top:4px">
+            <span>نصيب الطبيبة ({{ fmt(doc.share_value) }}{{ '%' if doc.share_type == 'percent' else ' ج.م' }} على الجلسة فقط)</span>
+            <b class="num" id="bkDoc">—</b></div>
+        </div>
+        <script>
+        (function(){
+          var p=document.getElementById('pxPrice'), d=document.getElementById('pxDisc');
+          var cons={{ est_charge or 0 }}, pct={{ (doc.share_value or 0) if doc.share_type == 'percent' else 0 }},
+              fixed={{ 0 if doc.share_type == 'percent' else (doc.share_value or 0) }};
+          function n(v){ v=parseFloat(v)||0; return v.toLocaleString('en-US',{maximumFractionDigits:2}); }
+          function calc(){
+            var s=(parseFloat(p.value)||0)-(parseFloat(d.value)||0); if(s<0) s=0;
+            var doc = pct ? s*pct/100 : fixed;
+            document.getElementById('bkSession').textContent=n(s)+' {{ currency }}';
+            document.getElementById('bkTotal').textContent=n(s+cons)+' {{ currency }}';
+            document.getElementById('bkDoc').textContent=n(doc)+' {{ currency }}';
+          }
+          if(p) p.addEventListener('input',calc); if(d) d.addEventListener('input',calc); calc();
+        })();
+        </script>
+        {% endif %}
+        <label class="flabel" style="margin-top:10px">كود موافقة المدير (لو الخصم أكبر من الحد المسموح)</label>
+        <input name="approve_pin" placeholder="كود المدير" class="ltr" inputmode="numeric">
+        <label class="flabel" style="margin-top:10px">طريقة الدفع</label>
+        <div class="row" style="gap:6px">
+          {% for m in methods %}
+          <label class="slot" style="flex:1;height:34px;display:grid;place-items:center;cursor:pointer">
+            <input type="radio" name="payment_method" value="{{ m }}" {% if loop.first %}checked{% endif %} style="display:none">
+            <span style="font-size:10.5px">{{ m }}</span></label>
+          {% endfor %}
+        </div>
+        <label class="flabel" style="margin-top:10px">مستهلكات إضافية استخدمتيها (اختياري)</label>
+        <div id="extraRows">
+          {% for i in range(extra_rows) %}
+          <div class="row extra-row" style="gap:6px;margin-bottom:6px">
+            <select name="extra_item" style="flex:1;height:32px;border-radius:9px;border:1px solid var(--line);padding:0 8px;font-size:11px">
+              <option value="">— لا يوجد —</option>
+              {% for c in extras_list %}<option value="{{ c.id }}">{{ c.name }} ({{ fmt(c.qty) }} {{ c.unit }})</option>{% endfor %}
+            </select>
+            <input name="extra_qty" value="" placeholder="الكمية" class="num"
+              style="height:32px;width:78px;border-radius:9px;border:1px solid var(--line);padding:0 8px;font-size:11px">
+            <a class="mini" href="/sessions/{{ a.id }}?rows={{ extra_rows - 1 if extra_rows > 1 else 1 }}"
+               onclick="this.closest('.extra-row').remove();return false;" title="حذف الصف"
+               style="height:32px;display:grid;place-items:center;color:var(--red);text-decoration:none">×</a>
+          </div>
+          {% endfor %}
+        </div>
+        <a class="mini" id="addExtra" href="/sessions/{{ a.id }}?rows={{ extra_rows + 1 }}"
+           style="margin-bottom:6px">+ صنف</a>
+        <script>
+        (function(){
+          var add=document.getElementById('addExtra'), box=document.getElementById('extraRows');
+          if(!add||!box) return;
+          add.addEventListener('click', function(e){
+            e.preventDefault();
+            var rows=box.querySelectorAll('.extra-row');
+            var tpl=rows.length? rows[rows.length-1].cloneNode(true) : null;
+            if(!tpl) return;
+            tpl.querySelector('select').value='';
+            var q=tpl.querySelector('input[name="extra_qty"]'); if(q) q.value='';
+            box.appendChild(tpl);
+          });
+        })();
+        </script>
+        <label class="flabel" style="margin-top:10px">مصدر الحالة</label>
+        <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+          <select name="source" id="srcSel" style="height:32px;font-size:11.5px">
+            <option value="followup">متابعة بالمركز</option>
+            <option value="referral">حالة محوّلة من طبيب</option>
+          </select>
+          <span id="srcDoc" hidden style="display:flex;gap:4px;flex:1 1 300px;min-width:0">
+            <select name="source_doctor" style="height:32px;font-size:11.5px;flex:1 1 160px;min-width:0">
+              {% for r in ref_docs %}<option value="{{ r.name }}" {{ 'selected' if r.name==ref_last }}>{{ r.name }}</option>{% endfor %}
+            </select>
+            <input name="source_doctor_new" placeholder="طبيب جديد (اكتب الاسم مرة واحدة)" style="height:32px;font-size:11.5px;flex:1 1 160px;min-width:0">
+          </span>
+        </div>
+        <script>
+        (function(){var s=document.getElementById('srcSel'),d=document.getElementById('srcDoc');
+        if(s&&d){var t=function(){d.hidden = s.value!=='referral';};s.addEventListener('change',t);t();}})();
+        </script>
+        {% if user.role == 'manager' %}
+        <label class="flabel" style="margin-top:10px">نسبة الطبيبة للحالة دي % (المدير بس — للحالات المحوّلة)</label>
+        <input name="share_override" type="number" step="0.1" min="0" max="100" placeholder="اتركها فاضية = نسبة الطبيبة الافتراضية">
+        {% endif %}
+        <label class="flabel" style="margin-top:10px">ملاحظات</label>
+        <input name="notes" placeholder="اختياري">
+        <button class="btn" type="submit" style="width:100%;margin-top:12px">إغلاق الجلسة وحفظ السعر</button>
+        
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% if doc_chips %}
+<div class="docchips">
+  {% if doc_chips|length > 1 %}
+  <a class="pill {{ 'on' if not sel_doc }}" href="{{ chips_url }}">كل الأطباء</a>
+  {% for d in doc_chips %}<a class="pill {{ 'on' if sel_doc == d.id }}" href="{{ chips_url }}{{ '&' if '?' in chips_url else '?' }}doc={{ d.id }}">{{ d.name }}</a>{% endfor %}
+  {% else %}
+  <span class="pill on">الطبيبة: {{ doc_chips[0].name }}</span>
+  {% endif %}
+</div>
+{% endif %}

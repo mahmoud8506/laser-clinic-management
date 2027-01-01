@@ -1,0 +1,58 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}مواعيدي{% endblock %}
+{% block content %}
+<div class="kpis">
+  <div class="kpi"><div class="ki" style="background:var(--rose-l);color:var(--rose-d)">{{ ic('cal',18) }}</div>
+    <div><div class="kl">مواعيد اليوم</div><div class="kv num">{{ rows|length }}</div><div class="kc">{{ today_ar }}</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--amber-l);color:var(--amber)">{{ ic('clock',18) }}</div>
+    <div><div class="kl">متبقي</div><div class="kv num">{{ remaining }}</div><div class="kc">لم تحضر / محجوز</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--blue-l);color:var(--blue)">{{ ic('user',18) }}</div>
+    <div><div class="kl">تخصصي</div><div class="kv" style="font-size:14px">{{ d.specialty }}</div><div class="kc">الجلسة {{ d.session_minutes }} دقيقة</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--green-l);color:var(--green)">{{ ic('check',18) }}</div>
+    <div><div class="kl">مواعيد العمل</div><div class="kv" style="font-size:14px">{{ t12(sch.work_from) }} – {{ t12(sch.work_to) }}</div><div class="kc">{{ sch.off_day }} إجازة</div></div></div>
+</div>
+
+<div class="cols mt14">
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">مواعيدي اليوم</div><div class="s">{{ rows|length }} موعد · {{ remaining }} متبقي</div></div>
+        <a class="btn sm" href="/session/new">تسجيل جلسة</a></div>
+      <table class="tbl">
+        <thead><tr><th>الوقت</th><th>المريضة</th><th>الخدمة</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+        {% for a in rows %}
+        <tr><td class="num">{{ t12(a.time) }}</td>
+          <td class="tname" style="font-size:11.5px">{{ a.pname }}</td>
+          <td class="small">{{ a.sname }}{% if a.notes %} · {{ a.notes }}{% endif %}</td>
+          <td>{{ badge(a.status) }}</td>
+          <td>{% if a.status in ('booked','arrived','in_session') %}
+            <a class="mini gh" href="/session/new?appt={{ a.id }}">{{ 'كمّلي الجلسة' if a.status=='in_session' else 'بدء الجلسة' }}</a>
+            {% else %}<a class="mini" href="/patients/{{ a.patient_id }}/clinical">الملف</a>{% endif %}</td></tr>
+        {% endfor %}
+        {% if not rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:18px">لا توجد مواعيد اليوم</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">المواعيد القادمة</div><div class="s">{{ groups|length }} أيام</div></div></div>
+      <div style="padding:8px 16px 14px">
+        {% for g in groups %}
+        <div class="small ink2" style="padding:6px 0;font-weight:600">{{ g.label }}</div>
+        {% for a in g.rows %}
+        <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)">
+          <div><div class="small">{{ a.pname }}</div><div class="tiny muted">{{ a.sname }}</div></div>
+          <span class="num small">{{ t12(a.time) }}</span>
+        </div>
+        {% endfor %}
+        {% endfor %}
+        {% if not groups %}<div class="small muted">لا توجد مواعيد قادمة</div>{% endif %}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div class="t">ملاحظة</div></div>
+      <div style="padding:12px 16px" class="small ink2">ملف المريضة عندك للقراءة بس — الجلسات والتقارير والمتابعة. الحساب والتحصيل عند السكرتيرة.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}حجز سريع{% endblock %}
+{% block content %}
+<form method="post" action="/book">
+<div class="cols">
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">المريضة والخدمة</div><div class="s">اختاري المريضة والخدمة الأول</div></div></div>
+      <div style="padding:12px 16px">
+        <label class="flabel">المريضة</label>
+        <select name="patient_id" required>
+          {% for p in patients %}<option value="{{ p.id }}" {{ 'selected' if pid_sel and p.id == pid_sel }}>{{ p.name }} — {{ p.phone }}</option>{% endfor %}
+        </select>
+        <div class="tiny muted" style="margin-top:6px">مش موجودة؟ سجّليها من شاشة المريضات الأول.</div>
+        <label class="flabel" style="margin-top:12px">القسم والخدمة</label>
+        <div class="dept-chips">
+          <a class="dept-chip {{ 'on' if not dept_sel }}" href="/book">الكل</a>
+          {% for d in depts %}<a class="dept-chip {{ 'on' if dept_sel == d.id }}" href="/book?dept={{ d.id }}">{{ d.name }}</a>{% endfor %}
+        </div>
+        <div class="grid-2" style="gap:6px">
+          {% for s in services %}
+          <label class="svc" data-dept="{{ s.department_id or '' }}" style="display:flex;align-items:center;gap:8px">
+            <input type="radio" name="service_id" value="{{ s.id }}" {% if (sid_sel and sid_sel==s.id) or (not sid_sel and loop.first) %}checked{% endif %}
+                   onclick="location.href='/book?service_id={{ s.id }}'" style="width:15px;height:15px">
+            <div style="flex:1"><div class="tname" style="font-size:11px">{{ s.name }}</div><div class="tsub">{{ s.minutes }} دقيقة</div></div>
+            <div class="num small">{{ fmt(s.price) }}</div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">الطبيب/الطبيبة والميعاد</div><div class="s">{{ docs|length }} طبيب/طبيبة متاح للخدمة دي</div></div></div>
+      <div style="padding:12px 16px">
+        <label class="flabel">الطبيب/الطبيبة</label>
+        <select name="doctor_id">
+          {% for d in docs %}<option value="{{ d.id }}">{{ d.name }} — {{ d.specialty }}</option>{% endfor %}
+        </select>
+        {% if not docs %}<div class="tiny" style="color:var(--red);margin-top:6px">لا يوجد طبيب/طبيبة بيقدم الخدمة دي — ضيفيه من ملف الأطباء.</div>{% endif %}
+        <label class="flabel" style="margin-top:12px">اليوم</label>
+        <select name="date" style="margin-bottom:8px">
+          {% for d in days %}<option value="{{ d }}">{{ day_ar(d) }}</option>{% endfor %}
+        </select>
+        <label class="flabel">الميعاد</label>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+          {% for s in slots %}<label class="slot" style="height:34px;display:grid;place-items:center;cursor:pointer">
+            <input type="radio" name="time" value="{{ s }}" {% if loop.index==1 %}checked{% endif %} style="display:none">
+            <span class="num" style="font-size:10.5px">{{ t12(s) }}</span></label>{% endfor %}
+        </div>
+        <label class="flabel" style="margin-top:10px">ملاحظات</label>
+        <input name="notes" placeholder="اختياري">
+        <div id="pickSummary" class="pick-sum"></div>
+        <button class="btn" type="submit" style="width:100%;margin-top:12px">تأكيد الحجز وإرسال رسالة واتساب</button>
+      </div>
+    </div>
+  </div>
+</div>
+</form>
+{% include '_quick_patient.html' %}
+<script src="/static/picker.js"></script>
+<script>
+(function(){
+  var np = new URL(window.location.href).searchParams.get('newp');
+  if (!np) return;
+  var sel = document.querySelector('select[name=patient_id]');
+  if (sel) { sel.value = np; sel.dispatchEvent(new Event('change', {bubbles:true})); }
+})();
+</script>
+{% endblock %}

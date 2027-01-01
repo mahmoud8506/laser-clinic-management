@@ -1,0 +1,91 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}حضور الموظفين{% endblock %}
+{% block content %}
+<div class="rhead">
+  <div><div class="rt">حضور الموظفين — {{ day_ar }}</div>
+    <div class="rs">{{ board|length }} موظف · سجّل اليوم:
+      {{ board|selectattr('state','ne','none')|list|length }}</div></div>
+  <div class="racts">
+    <form method="get" action="/hr/attendance" class="row" style="gap:6px;margin:0">
+      <input type="date" name="d" value="{{ day }}" style="height:30px;font-size:11px">
+      <input type="month" name="m" value="{{ month }}" style="height:30px;font-size:11px">
+      <button class="btn sm ghost">عرض</button>
+    </form>
+    <a class="btn sm ghost" href="/hr/attendance.xlsx?m={{ month }}">جدول الشهر (Excel)</a>
+    <a class="btn sm ghost" href="/hr?m={{ month }}">المرتبات</a>
+  </div>
+</div>
+
+<div class="rsec">
+  <div class="tblwrap">
+  <table class="tbl">
+    <thead><tr><th>الموظف</th><th>الوظيفة</th><th>الحالة</th><th>دخول</th><th>خروج</th>
+      <th>تأخير</th><th>ملاحظة</th><th>تسجيل</th></tr></thead>
+    <tbody>
+    {% for b in board %}
+    <tr>
+      <td><a class="tname" href="/users/{{ b.u.id }}" style="font-size:11.5px">{{ fname(b.u.name) }}</a>
+        {% if not b.u.active %}<span class="tiny muted">· موقوف</span>{% endif %}</td>
+      <td class="small muted">{{ {'manager':'مدير','secretary':'سكرتيرة','doctor':'طبيبة'}.get(b.u.role, b.u.role) }}</td>
+      <td>
+        {% if b.state == 'in' %}<span class="badge b-arrived"><i></i>حاضر</span>
+        {% elif b.state == 'out' %}<span class="badge b-done"><i></i>انصرف</span>
+        {% elif b.state == 'excused' %}<span class="badge b-booked"><i></i>معتذر</span>
+        {% elif b.state == 'leave' %}<span class="badge b-booked"><i></i>إجازة</span>
+        {% else %}<span class="badge b-cancel"><i></i>لم يحضر</span>{% endif %}
+      </td>
+      <td class="num ltr small">{{ (b.row.in_at or '')[11:16] if b.row and b.row.in_at else '—' }}</td>
+      <td class="num ltr small">{{ (b.row.out_at or '')[11:16] if b.row and b.row.out_at else '—' }}</td>
+      <td class="num">{% if b.late %}<span style="color:var(--red)">{{ b.late }} د</span>{% else %}—{% endif %}</td>
+      <td class="small muted">{{ (b.row.reason if b.row and b.row.reason else '') or (b.leave.note if b.leave else '') or '' }}</td>
+      <td>
+        <div class="row" style="gap:4px;flex-wrap:wrap">
+          <form method="post" action="/hr/{{ b.u.id }}/attendance" style="margin:0">
+            <input type="hidden" name="act" value="in"><input type="hidden" name="day" value="{{ day }}">
+            <input type="hidden" name="next" value="/hr/attendance?d={{ day }}&m={{ month }}">
+            <button class="mini">حضور</button></form>
+          <form method="post" action="/hr/{{ b.u.id }}/attendance" style="margin:0">
+            <input type="hidden" name="act" value="out"><input type="hidden" name="day" value="{{ day }}">
+            <input type="hidden" name="next" value="/hr/attendance?d={{ day }}&m={{ month }}">
+            <button class="mini">انصراف</button></form>
+          <form method="post" action="/hr/{{ b.u.id }}/attendance" style="margin:0;display:flex;gap:3px">
+            <input type="hidden" name="act" value="excuse"><input type="hidden" name="day" value="{{ day }}">
+            <input type="hidden" name="next" value="/hr/attendance?d={{ day }}&m={{ month }}">
+            <input name="reason" placeholder="سبب الاعتذار" style="height:26px;font-size:10px;width:100px">
+            <button class="mini">اعتذار</button></form>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="rsec" style="margin-top:16px">
+  <div class="ph"><div><div class="t">شبكة الشهر — {{ label }}</div>
+    <div class="s">حضر · غاب · عذر · إجازة</div></div></div>
+  <div class="tblwrap">
+  <table class="tbl" style="font-size:10px">
+    <thead><tr><th style="position:sticky;right:0;background:#fff">الموظف</th>
+      {% for d in grid[0].days %}<th class="num" style="padding:2px">{{ d.n }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for g in grid %}
+    <tr>
+      <td style="position:sticky;right:0;background:#fff;font-size:11px">{{ fname(g.u.name) }}</td>
+      {% for d in g.days %}
+      <td class="num" style="padding:2px;text-align:center">
+        {% if d.a %}
+          {% if d.a.leave %}<span style="color:#8E7CC3">إ</span>
+          {% elif d.a.excused %}<span style="color:#B98A98">ع</span>
+          {% elif d.a.in_at %}<span style="color:#2E7D57;font-weight:700">{{ ic('check',14) }}</span>
+          {% else %}·{% endif %}
+        {% elif d.work %}<span style="color:#D9CFC7">—</span>{% endif %}
+      </td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

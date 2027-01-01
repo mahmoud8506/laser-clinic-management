@@ -1,0 +1,97 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}ملف الطبيب{% endblock %}
+{% block content %}
+<div class="cols">
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">{{ d.name }}</div><div class="s">{{ d.specialty }} · {{ 'نشطة' if d.active else 'موقوفة' }}</div></div>
+        <span class="badge {{ 'b-done' if d.active else 'b-cancel' }}"><i></i>{{ 'نشطة' if d.active else 'موقوفة' }}</span></div>
+      <div style="padding:14px 16px">
+        <div class="row" style="gap:12px">
+          <div class="ava" style="width:56px;height:56px;border-radius:18px;font-size:16px">{{ d.photo or d.name[:2] }}</div>
+          <div style="flex:1">
+            <div class="spread" style="padding:4px 0"><span class="small muted">الموبايل</span><span class="small ltr">{{ d.phone }}</span></div>
+            <div class="spread" style="padding:4px 0"><span class="small muted">الطريقة</span><span class="small">{{ 'نسبة %s%%'|format(d.share_value|int) if d.share_type=='percent' else 'مبلغ ثابت %s'|format(fmt(d.share_value)) }}</span></div>
+            <div class="spread" style="padding:4px 0"><span class="small muted">مدة الجلسة</span><span class="small num">{{ d.session_minutes }} دقيقة</span></div>
+            <div class="spread" style="padding:4px 0"><span class="small muted">مواعيد العمل</span><span class="small">{{ t12(d.work_from) }} – {{ t12(d.work_to) }}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">حسابات الطبيب</div><div class="s">للمدير فقط · نفس حساب شاشة مستحقات الطبيب</div></div>
+        <span class="num small">{{ period_label }}</span></div>
+      <div class="kpis" style="padding:12px 16px;grid-template-columns:repeat(4,1fr);gap:10px">
+        <div class="stat" style="padding:9px 10px"><div class="lbl">عدد الجلسات</div><div class="stat-n num" style="font-size:16px">{{ st.sessions }}</div></div>
+        <div class="stat" style="padding:9px 10px"><div class="lbl">إجمالي الخدمات</div><div class="stat-n num" style="font-size:16px">{{ fmt(st.gross) }}</div></div>
+        <div class="stat" style="padding:9px 10px"><div class="lbl">المستهلكات</div><div class="stat-n num" style="font-size:16px">{{ fmt(st.cost) }}</div></div>
+        <div class="stat" style="padding:9px 10px"><div class="lbl">المستحق</div><div class="stat-n num" style="font-size:16px;color:var(--rose-d)">{{ fmt(st.due) }}</div></div>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>التاريخ</th><th>المريضة</th><th>الخدمة</th><th>السعر</th><th>المستهلكات</th><th>الأساس</th><th>المستحق</th></tr></thead>
+        <tbody>
+        {% for s in rows %}
+        <tr><td class="small num">{{ s.date }}</td><td class="small">{{ s.pname }}</td><td class="small">{{ s.sname }}</td>
+          <td class="num">{{ fmt(s.price) }}</td><td class="num muted">{{ fmt(s.items_cost) }}</td>
+          <td class="num">{{ fmt(s.price - s.discount - s.items_cost) }}</td>
+          <td class="num" style="font-weight:600">{{ fmt((s.price - s.discount - s.items_cost) * d.share_value / 100) if d.share_type=='percent' else fmt(d.share_value) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div style="padding:12px 16px" class="tiny muted">الحساب: (السعر − المستهلكات) × النسبة · بعد خصم الفاتورة إن وجد.</div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">مواعيد العمل حسب المركز</div>
+        <div class="s">{% if one_center %}المركز: {{ one_center.name }}{% else %}{{ centers_list|length }} مراكز{% endif %}</div></div></div>
+      <form method="post" action="/doctors/{{ d.id }}/centers" style="padding:12px 16px">
+        {% for c in centers_list %}
+        {% set row = sched.get(c.id) %}
+        <div style="border-bottom:1px solid var(--line2);padding:8px 0">
+          <div class="spread"><span class="small" style="font-weight:600">{{ c.name }}</span>
+            <span class="tiny muted">{{ 'الرئيسي' if c.is_main else 'فرع' }}</span></div>
+          <input type="hidden" name="center_id" value="{{ c.id }}">
+          <div class="formrow3" style="margin-top:6px">
+            <div><label class="flabel">صباحية من</label><input name="from_{{ c.id }}" value="{{ row.work_from if row else d.work_from }}" class="ltr"></div>
+            <div><label class="flabel">إلى</label><input name="to_{{ c.id }}" value="{{ row.work_to if row else d.work_to }}" class="ltr"></div>
+            <div><label class="flabel">الإجازة</label><input name="off_{{ c.id }}" value="{{ row.off_day if row else d.off_day }}"></div>
+          </div>
+          <div class="formrow" style="margin-top:6px">
+            <div><label class="flabel">مسائية من (اختياري)</label><input name="from2_{{ c.id }}" value="{{ row.work_from2 if row else d.work_from2 }}" class="ltr"></div>
+            <div><label class="flabel">إلى</label><input name="to2_{{ c.id }}" value="{{ row.work_to2 if row else d.work_to2 }}" class="ltr"></div>
+          </div>
+        </div>
+        {% endfor %}
+        <button class="btn" style="width:100%;margin-top:10px">حفظ المواعيد</button>
+        {% if one_center %}<div class="tiny muted" style="margin-top:6px">فيه مركز واحد نشط — بيتحدد تلقائي.</div>{% endif %}
+      </form>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">الخدمات اللي بيقدمها</div><div class="s">{{ mine|length }} من {{ all_services|length }}</div></div></div>
+      <form method="post" action="/doctors/{{ d.id }}/services" style="padding:12px 16px">
+        {% for s in all_services %}
+        <label style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line2)">
+          <input type="checkbox" name="service_id" value="{{ s.id }}" {% if s.id in mine %}checked{% endif %}>
+          <span class="small" style="flex:1">{{ s.name }}</span>
+          <span class="tiny muted">{{ s.category }} · {{ fmt(s.price) }}</span>
+        </label>
+        {% endfor %}
+        <button class="btn" style="width:100%;margin-top:12px">حفظ الخدمات</button>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">الداشبورد</div><div class="s">شاشة الطبيب/الطبيبة بمواعيده</div></div></div>
+      <div style="padding:12px 16px">
+        <a class="btn ghost sm" href="/doctor">فتح داشبورد الطبيب/الطبيبة</a>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">ملاحظات الحساب</div><div class="s">قبل الصرف</div></div></div>
+      <div style="padding:12px 16px" class="small ink2">
+        الطبيب/الطبيبة بيشوف ملفه قراءة فقط، من غير قسم الحسابات ده خالص: ولا مبالغ، ولا نسبة، ولا مستحقات.
+        القسم ده للمدير بس.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

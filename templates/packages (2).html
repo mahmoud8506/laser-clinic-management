@@ -1,0 +1,112 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}الباقات{% endblock %}
+{% block content %}
+<div class="kpis">
+  <div class="kpi"><div class="ki" style="background:var(--rose-l);color:var(--rose-d)">{{ ic('star',18) }}</div>
+    <div><div class="kl">باقات مفتوحة</div><div class="kv num">{{ total }}</div><div class="kc">{{ services_n }} خدمات</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--amber-l);color:var(--amber)">{{ ic('alert',18) }}</div>
+    <div><div class="kl">قربت تخلص</div><div class="kv num">{{ near|length }}</div><div class="kc">فاضلها جلسة</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--green-l);color:var(--green)">{{ ic('refresh',18) }}</div>
+    <div><div class="kl">تجديدات الشهر</div><div class="kv num">{{ renewals }}</div><div class="kc">باقة محتاجة تجديد</div></div></div>
+  <div class="kpi"><div class="ki" style="background:var(--blue-l);color:var(--blue)">{{ ic('chart',18) }}</div>
+    <div><div class="kl">متوسط الاستخدام</div><div class="kv num">{{ usage }}%</div><div class="kc">من إجمالي الجلسات</div></div></div>
+</div>
+
+<div class="cols mt14">
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">الباقات</div><div class="s">{{ total }} باقة مفتوحة · {{ near|length }} محتاجة تجديد</div></div></div>
+      <table class="tbl">
+        <thead><tr><th>المريضة</th><th>الباقة</th><th>الخدمة</th><th>الجلسات</th><th>المستخدم</th><th>المتبقي</th><th>الجلسة القادمة</th><th>الحالة</th><th>إجراء</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="tname" style="font-size:11.5px">{{ r.pname }}{{ wa_icon(r.pphone, r.pname) }}</td>
+          <td class="small">{{ r.name }}<div class="tsub">كل {{ r.iv }} يوم</div></td>
+          <td class="small">{{ r.sname }}</td>
+          <td class="num">{{ r.total }}</td>
+          <td class="num">{{ r.used }}</td>
+          <td class="num">{{ r.total - r.used }}</td>
+          <td class="small num">
+            {% if r.next_date %}{{ day_ar_y(r.next_date) }}
+            {% elif r.next_calc %}
+              <span class="{{ 'late' if r.next_calc < today_iso else 'muted' }}">{{ day_ar(r.next_calc) }}</span>
+              <div class="tsub">{{ 'متأخرة — محتاجة حجز' if r.next_calc < today_iso else 'متوقعة — مش محجوزة' }}</div>
+              <form method="post" action="/packages/{{ r.id }}/next" style="margin-top:3px"><button class="mini">احجزيها</button></form>
+            {% else %}
+              <span class="muted">غير محددة</span>
+              <form method="post" action="/packages/{{ r.id }}/next" style="margin-top:3px"><button class="mini">حددي الموعد</button></form>
+            {% endif %}
+          </td>
+          <td>{% if r.total - r.used <= 0 %}<span class="badge b-cancel"><i></i>خلصت</span>
+              {% elif r.total - r.used <= 1 %}<span class="badge b-arrived"><i></i>قربت تخلص</span>
+              {% else %}<span class="badge b-done"><i></i>نشطة</span>{% endif %}</td>
+          <td>
+            <div class="acts">
+            {% if r.total - r.used <= 1 %}
+            <form method="post" action="/packages/{{ r.id }}/renew"><button class="mini go">تجديد</button></form>
+            <form method="post" action="/packages/{{ r.id }}/delete"
+                  onsubmit="return confirm('متأكد من حذف باقة «{{ r.name }}»؟')">
+              <button class="mini" style="color:var(--red)">حذف</button></form>
+            {% endif %}
+            {% if r.total - r.used > 0 %}
+            <form method="post" action="/packages/{{ r.id }}/next" class="acts">
+              <input name="interval_days" type="text" inputmode="numeric" value="{{ r.interval_days or 21 }}" class="ltr"
+                style="height:26px;width:44px;border-radius:8px;border:1px solid var(--line);padding:0 6px;font-size:11px;text-align:center">
+              <button class="mini">احجزي القادمة</button>
+            </form>
+            {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div>
+    <div class="panel" style="flex:none">
+      <div class="ph"><div><div class="t">باقة جديدة</div><div class="s">للمريضة</div></div></div>
+      <form method="post" action="/packages/new" style="padding:12px 16px">
+        <label class="flabel">المريضة</label>
+        <select name="patient_id" required>
+          <option value="">اختاري المريضة</option>
+          {% for p in patients_list %}<option value="{{ p.id }}">{{ p.name }} · {{ p.code }}</option>{% endfor %}
+        </select>
+        <label class="flabel" style="margin-top:8px">الخدمة</label>
+        <select name="service_id" required>
+          <option value="">اختاري الخدمة</option>
+          {% for s in services_list %}<option value="{{ s.id }}">{{ s.name }} · {{ fmt(s.price) }}</option>{% endfor %}
+        </select>
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">عدد الجلسات</label><input name="total" value="6" class="num"></div>
+          <div><label class="flabel">كل كام يوم</label><input name="interval_days" value="21" class="num"></div>
+        </div>
+        <div class="formrow" style="margin-top:8px">
+          <div><label class="flabel">السعر</label><input name="price" value="0" class="num"></div>
+          <div><label class="flabel">الطبيب/الطبيبة</label>
+            <select name="doctor_id"><option value="">—</option>
+              {% for d in doctors_list %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+            </select></div>
+        </div>
+        <button class="btn ghost sm" style="width:100%;margin-top:10px">إضافة الباقة</button>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">تنبيه تجديد</div><div class="s">{{ near|length }} باقات فاضلها جلسة واحدة</div></div></div>
+      <div style="padding:12px 16px">
+        <div class="small ink2">البرنامج بيبعت للمريضة رسالة تجديد قبل آخر جلسة بأسبوع، وبيظهر تنبيه للسكرتيرة على شاشة الباقات.</div>
+        <a class="btn ghost sm" href="/messages" style="margin-top:10px">إرسال عرض تجديد للكل</a>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div class="t">أكثر الباقات طلباً</div></div>
+      <div style="padding:8px 16px 14px">
+        {% for t in top %}
+        <div class="spread" style="padding:7px 0;border-bottom:1px solid var(--line2)">
+          <span class="small">{{ t.name }}</span><span class="num small">{{ t.c }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

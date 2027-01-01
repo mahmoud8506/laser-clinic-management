@@ -1,0 +1,55 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}مستهلكات الخدمة{% endblock %}
+{% block content %}
+<div class="rhead">
+  <div><div class="rt">مستهلكات: {{ s.name }}</div>
+    <div class="rs">السعر {{ fmt(s.price) }} {{ currency }} · التكلفة بتتحسب تلقائي من أسعار المخزون (بدون إدخال يدوي)</div></div>
+  <div class="racts"><a class="btn sm ghost" href="/services">{{ ic('back',15) }} الخدمات</a></div>
+</div>
+
+<div class="rsec">
+  <div class="ph"><div class="t">إضافة صنف للخدمة</div><div class="s">الصنف + الكمية لكل جلسة</div></div>
+  <form method="post" style="padding:12px 16px;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+    <input type="hidden" name="act" value="add">
+    <div style="flex:1;min-width:240px"><label class="flabel">الصنف</label>
+      <select name="consumable_id" style="height:36px;border-radius:9px;border:1px solid var(--line);padding:0 8px;width:100%">
+        {% for c in cons %}<option value="{{ c.id }}">{{ c.name }} ({{ fmt(c.qty) }} {{ c.unit }} · {{ fmt(c.unit_cost) }} {{ currency }})</option>{% endfor %}
+      </select></div>
+    <div><label class="flabel">الكمية للجلسة</label>
+      <input name="qty" value="1" class="num" style="height:36px;width:90px;border-radius:9px;border:1px solid var(--line);padding:0 8px"></div>
+    <button class="btn sm">إضافة / تحديث</button>
+  </form>
+</div>
+
+<div class="rsec">
+  <div class="ph"><div class="t">الأصناف المربوطة</div><div class="s">تكلفة الجلسة: {{ fmt(cost) }} {{ currency }}</div></div>
+  <table class="tbl z">
+    <thead><tr><th>الصنف</th><th>الكمية للجلسة</th><th>سعر الوحدة</th><th>التكلفة</th><th>المتبقي في المخزون</th><th></th></tr></thead>
+    <tbody>
+      {% for it in items %}
+      <tr>
+        <td>{{ it.name }}</td>
+        <td>
+          <form method="post" style="display:flex;gap:5px;align-items:center;margin:0">
+            <input type="hidden" name="act" value="qty">
+            <input type="hidden" name="consumable_id" value="{{ it.consumable_id }}">
+            <input name="qty" value="{{ it.use_qty }}" class="num" style="height:28px;width:64px;border-radius:7px;border:1px solid var(--line);padding:0 6px">
+            <button class="mini">حفظ</button>
+          </form>
+        </td>
+        <td class="num">{{ fmt(it.unit_cost) }} {{ currency }}</td>
+        <td class="num">{{ fmt(it.use_qty * it.unit_cost) }} {{ currency }}</td>
+        <td class="num {{ 'down' if it.stock < it.use_qty }}">{{ fmt(it.stock) }} {{ it.unit }}</td>
+        <td>
+          <form method="post" style="margin:0" onsubmit="return confirm('هتشيلي الصنف من الخدمة؟')">
+            <input type="hidden" name="act" value="del"><input type="hidden" name="consumable_id" value="{{ it.consumable_id }}">
+            <button class="mini">حذف</button></form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">لا توجد أصناف مربوطة بالخدمة دي — ضيفي من فوق.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="rnote">التكلفة بتتحسب: كمية الصنف × سعر الوحدة من المخزون، وبتتخصم من المخزون أول ما تتسجل الجلسة، وبتظهر في تقارير اليوم والشهر.</div>
+</div>
+{% endblock %}

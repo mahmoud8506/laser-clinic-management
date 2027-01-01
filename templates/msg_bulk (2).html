@@ -1,0 +1,77 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}رسالة جماعية{% endblock %}
+{% block content %}
+<div class="cols">
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">رسالة جماعية</div>
+          <div class="s">اختاري المجموعة، اكتبي الرسالة، والبرنامج يفتحلك واتساب لكل واحدة بلينك جاهز</div></div>
+        <a class="pill" href="/messages">الرسائل التلقائية</a></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line2)">
+        {% for k, l in audiences %}
+        <a class="pill {{ 'on' if k==aud }}" href="/messages/bulk?audience={{ k }}">{{ l }}
+          <span class="tiny muted">{{ counts.get(k, 0) }}</span></a>
+        {% endfor %}
+      </div>
+      <form method="post" action="/messages/bulk" style="padding:12px 16px 16px">
+        <input type="hidden" name="audience" value="{{ aud }}">
+        <div class="formrow">
+          <div><label class="flabel">اسم الرسالة (للتنظيم)</label>
+            <input name="title" value="{{ aud_label.get(aud, '') }}"></div>
+          <div><label class="flabel">تبعت امتى؟ (سيبيها فاضية = دلوقتي)</label>
+            <input type="datetime-local" name="send_at" class="num"></div>
+        </div>
+        <label class="flabel" style="margin-top:8px">نص الرسالة</label>
+        <textarea name="body" data-emoji required style="min-height:96px"
+          placeholder="مرحبًا {name}  ...">مرحبًا {name} 
+</textarea>
+        <div class="tiny muted" style="margin-top:6px">اكتبي <b>{name}</b> لاسم المريضة، و<b>{link}</b> للينك صفحتها — بيتبدلوا لوحدهم لكل واحدة.</div>
+        <div class="row" style="gap:6px;margin-top:10px">
+          <button class="btn">تجهيز الرسايل ({{ counts.get(aud, 0) }})</button>
+          <a class="mini gh" href="/messages/bulk?audience={{ aud }}">تحديث العدد</a>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel mt14">
+      <div class="ph"><div><div class="t">الرسايل المجدولة والمفتوحة</div>
+          <div class="s">البرنامج مش بيبعت لوحده — بيفتحلك واتساب لكل واحدة وبتعلّمي «اتبعتت»</div></div></div>
+      <table class="tbl">
+        <thead><tr><th>الرسالة</th><th>المجموعة</th><th>الوقت</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+        {% for m in queue %}
+        <tr>
+          <td class="small">{{ m.title }}</td>
+          <td class="small muted">{{ aud_label.get(m.audience, m.audience) }}</td>
+          <td class="small num">{{ (m.send_at or m.created_at or '')[:16]|replace('T',' ') }}</td>
+          <td>{% if m.status=='sent' %}<span class="badge b-done"><i></i>خلصت</span>
+              {% elif m.send_at and m.send_at > now %}<span class="badge b-prog"><i></i>مجدولة</span>
+              {% else %}<span class="badge b-arrived"><i></i>جاهزة</span>{% endif %}</td>
+          <td><div class="row" style="gap:4px">
+            <a class="mini" href="/messages/send/{{ m.id }}">افتحي القايمة</a>
+            <form method="post" action="/messages/queue/{{ m.id }}/delete" style="margin:0">
+              <button class="mini" style="color:var(--red)">مسح</button></form>
+          </div></td>
+        </tr>
+        {% endfor %}
+        {% if not queue %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:16px">لا يوجد رسايل لسه</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">المجموعة المختارة</div>
+          <div class="s">{{ rows|length }} مريضة · {{ aud_label.get(aud, aud) }}</div></div></div>
+      <div style="max-height:520px;overflow:auto;padding:4px 0">
+        {% for p in rows %}
+        <div class="spread" style="padding:7px 16px;border-bottom:1px solid var(--line2)">
+          <span class="small">{{ p.name }}</span>
+          <span class="tiny muted ltr">{{ p.phone or '—' }}</span>
+        </div>
+        {% endfor %}
+        {% if not rows %}<div style="padding:16px;text-align:center" class="small muted">لا يوجد أحد في هذه المجموعة</div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

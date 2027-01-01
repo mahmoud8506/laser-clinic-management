@@ -1,0 +1,114 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}تسجيل جلسة{% endblock %}
+{% block content %}
+{% include '_docchips.html' %}
+<form method="post" action="/session/new">
+{% set sel = request.args.get('appt') %}
+<div class="cols">
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">المريضة والخدمة</div><div class="s">الجلسة بتتسجل من غير ما تفتحي الحسابات</div></div></div>
+      <div style="padding:12px 16px">
+        <label class="flabel">المريضة</label>
+        <select name="patient_id" required>
+          {% for p in patients %}
+          <option value="{{ p.id }}" {% if sel and appts|selectattr('id','equalto',sel|int)|selectattr('patient_id','equalto',p.id)|list %}selected{% endif %}>{{ p.name }} — ملف {{ p.code }}</option>
+          {% endfor %}
+        </select>
+        {% if sel %}<input type="hidden" name="appointment_id" value="{{ sel }}">{% endif %}
+        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
+          {% for a in appts %}{% if a.status in ('booked','arrived','in_session') %}
+          <a class="pill {{ 'on' if sel and sel|int==a.id }}" href="/session/new?appt={{ a.id }}">{{ t12(a.time) }} · {{ a.pname }}</a>
+          {% endif %}{% endfor %}
+        </div>
+        <label class="flabel" style="margin-top:12px">الخدمة</label>
+        <div class="grid-2" style="gap:6px">
+          {% for s in services %}
+          <label class="svc" style="display:flex;align-items:center;gap:8px">
+            <input type="radio" name="service_id" value="{{ s.id }}" {% if loop.first %}checked{% endif %}
+                   data-prep="{{ (s.prep or '')|e }}" data-after="{{ (s.aftercare or '')|e }}" data-tpl="{{ 1 if s.presc_tpl_id else 0 }}"
+                   style="width:15px;height:15px">
+            <div style="flex:1"><div class="tname" style="font-size:11px">{{ s.name }}</div><div class="tsub">{{ s.minutes }} دقيقة</div></div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">ملاحظات وتقرير الجلسة</div><div class="s">بيظهروا للمريضة في صفحتها</div></div></div>
+      <div style="padding:12px 16px">
+        <label class="flabel">ملاحظات الجلسة</label>
+        <textarea name="notes" placeholder="المنطقة، الإعداد، ملاحظات البشرة..."></textarea>
+        <label class="flabel" style="margin-top:10px">تقرير الجلسة</label>
+        <textarea name="report"></textarea>
+        <div id="svcNote" class="tiny" style="display:none;margin-top:8px;background:#F7F1E7;border:1px solid #EBDCC4;border-radius:8px;padding:6px 9px;color:#8A5A12"></div>
+        <label class="flabel" style="margin-top:10px">تعليمات قبل الجلسة</label>
+        <textarea name="beforecare" id="bc" placeholder="تعليمات تُعطى للمريضة قبل الجلسة القادمة"></textarea>
+        <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">
+          {% for t in before_tips %}<button type="button" class="mini" onclick="addTip('bc', this)" data-t="{{ t }}">{{ t }}</button>{% endfor %}
+        </div>
+        <label class="flabel" style="margin-top:10px">تعليمات ما بعد الجلسة</label>
+        <textarea name="aftercare" id="ac" placeholder="تعليمات تُعطى للمريضة بعد الجلسة — تُرسل لها واتساب أو إيميل"></textarea>
+        <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">
+          {% for t in after_tips %}<button type="button" class="mini" onclick="addTip('ac', this)" data-t="{{ t }}">{{ t }}</button>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph"><div><div class="t">المستهلكات المستخدمة</div><div class="s">بتتخصم من المخزون</div></div></div>
+      <div style="padding:10px 16px">
+        {% for c in items %}
+        <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)">
+          <div class="small">{{ c.name }} <span class="tiny muted">({{ c.unit }}) · المتاح: {{ c.qty|round(2) }}</span></div>
+          <div class="row" style="gap:6px;direction:ltr">
+            <button class="mini" type="button" onclick="step(this,-1)">−</button>
+            <input name="consumable_qty" value="0" style="width:46px;height:26px;text-align:center;padding:0" class="num">
+            <button class="mini" type="button" onclick="step(this,1)">+</button>
+            <input type="hidden" name="consumable_id" value="{{ c.id }}">
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div style="padding:0 16px 14px">
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn sm" type="submit" style="flex:0 0 auto;padding:0 16px;background:#fff;color:var(--rose-d);border:1px solid var(--line)">حفظ الجلسة</button>
+          <button class="btn sm" type="submit" name="finish" value="1" style="flex:0 0 auto;padding:0 18px;background:var(--rose-d);color:#fff">إنهاء الجلسة</button>
+        </div>
+        <div class="tiny muted" style="margin-top:8px">إنهاء الجلسة بيحفظ البيانات والمستهلكات والتعليمات ويقفل الموعد.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</form>
+<script>
+/* تعبئة تعليمات قبل/بعد من قالب الخدمة المختارة (قابلة للتعديل، وبتفضل موجودة لو الطبيبة كتبت حاجة) */
+(function(){
+  var bc=document.getElementById('bc'), ac=document.getElementById('ac');
+  var touched={bc:false, ac:false};
+  ['bc','ac'].forEach(function(id){var el=document.getElementById(id); if(el){el.addEventListener('input',function(){touched[id]=true;});}});
+  function fill(){
+    var sel=document.querySelector('input[name=service_id]:checked'); if(!sel) return;
+    var prep=sel.getAttribute('data-prep')||'', after=sel.getAttribute('data-after')||'';
+    if(bc && !touched.bc) bc.value = prep;
+    if(ac && !touched.ac) ac.value = after;
+    var note=document.getElementById('svcNote');
+    if(note){
+      if((prep||after||sel.getAttribute('data-tpl')==='1')){
+        note.style.display='block';
+        note.textContent='التعليمات دي متعبّية تلقائيًا من قالب الخدمة — عدّليها براحتك، والقالب نفسه ما بيتغيرش.';
+      } else { note.style.display='none'; }
+    }
+  }
+  document.querySelectorAll('input[name=service_id]').forEach(function(r){ r.addEventListener('change', function(){ touched={bc:false, ac:false}; fill(); }); });
+  fill();
+})();
+function step(btn,d){var box=btn.parentNode.querySelector('input');var v=parseInt(box.value||0)+d;if(v<0)v=0;box.value=v;}
+function addTip(id,btn){
+  var ta=document.getElementById(id); if(!ta) return;
+  var t=btn.getAttribute('data-t')||'';
+  ta.value = (ta.value ? ta.value.replace(/\s*$/,'') + '\n' : '') + t;
+  ta.focus();
+}
+</script>
+{% endblock %}

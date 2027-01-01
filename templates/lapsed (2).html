@@ -1,0 +1,38 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}المرضى المنقطعين{% endblock %}
+{% block content %}
+<div class="rhead">
+  <div><div class="rt">مرضى منقطعين</div>
+    <div class="rs">{{ rows|length }} مريضة عدّى عليها ضعف مدة جلستها من غير حجز جديد</div></div>
+  <div class="racts">
+    <a class="btn sm ghost" href="/patients">كل المريضات</a>
+    <a class="btn sm ghost" href="/appointments">المواعيد</a>
+  </div>
+</div>
+
+<div class="rsec">
+  <div class="tblwrap">
+  <table class="tbl">
+    <thead><tr><th>المريضة</th><th>الموبايل</th><th>آخر جلسة</th><th>الخدمة</th>
+      <th>عدّى</th><th>مدة الجلسة</th><th>عندها موعد؟</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+      <td><a class="tname" href="/patients/{{ r.p.id }}" style="font-size:11.5px">{{ r.p.name }}</a>
+        <div class="tiny muted">{{ r.p.code }}</div></td>
+      <td class="num ltr small">{{ r.p.phone or '—' }}</td>
+      <td class="small num ltr">{{ r.last }}</td>
+      <td class="small muted">{{ r.sname }}</td>
+      <td class="num" style="font-weight:700">{{ r.days }} يوم</td>
+      <td class="num muted">{{ r.gap }} يوم</td>
+      <td>{% if r.nxt %}<span class="badge b-booked"><i></i>{{ r.nxt }}</span>{% else %}<span class="small muted">لأ</span>{% endif %}</td>
+      <td><div class="row" style="gap:4px">
+        {% if r.wa %}<a class="mini" href="{{ r.wa }}" target="_blank" title="إرسال واتساب" aria-label="إرسال واتساب">{{ ic('wa',13) }}</a>{% endif %}
+        <a class="mini" href="/book?patient_id={{ r.p.id }}">حجز</a></div></td>
+    </tr>
+    {% endfor %}
+    {% if not rows %}<tr><td colspan="8" class="small muted" style="text-align:center;padding:20px">لا يوجد مرضى منقطعين — كلهم متابعين </td></tr>{% endif %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

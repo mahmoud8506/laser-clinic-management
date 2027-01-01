@@ -1,0 +1,34 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}استخدام الأدوية{% endblock %}
+{% block content %}
+<div class="panel" style="margin-bottom:14px">
+  <div class="ph"><div><div class="t">استخدام الأدوية</div>
+    <div class="s">{{ d.label }} · {{ d.total_uses }} استخدام · {{ d.rows|length }} دوا · {{ d.patients }} مريضة</div></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+      <a class="mini {{ 'go' if p=='day' }}" href="/reports/drugs?p=day">يوم</a>
+      <a class="mini {{ 'go' if p=='month' }}" href="/reports/drugs?p=month">شهر</a>
+      <form method="get" action="/reports/drugs" style="display:flex;gap:4px;align-items:center;margin:0">
+        <input type="hidden" name="p" value="custom">
+        <input type="date" name="from" value="{{ frm }}" class="num" style="height:28px;border-radius:8px;border:1px solid var(--line);padding:0 6px;font-size:11px">
+        <input type="date" name="to" value="{{ to }}" class="num" style="height:28px;border-radius:8px;border:1px solid var(--line);padding:0 6px;font-size:11px">
+        <button class="mini">مدى</button>
+      </form>
+      <a class="mini" href="/reports/drugs.xlsx?p={{ p }}&from={{ frm }}&to={{ to }}">تنزيل (Excel)</a>
+      <a class="mini" href="/reports/drugs.pdf?p={{ p }}&from={{ frm }}&to={{ to }}" target="_blank" rel="noopener">تنزيل (PDF)</a>
+      <a class="mini" href="/drugs">الأدوية</a>
+    </div></div>
+  <div class="tblwrap"><table class="tbl">
+    <thead><tr><th>الدوا</th><th>مرات الاستخدام</th><th>عدد المريضات</th><th>الطبيبات</th><th>آخر استخدام</th><th>المخزون</th><th>سعر الوحدة</th></tr></thead>
+    <tbody>
+    {% for r in d.rows %}
+    <tr><td class="small">{{ r.nm }}</td>
+      <td class="num">{{ r.uses }}</td>
+      <td class="num">{{ r.pats }}</td>
+      <td class="small muted">{{ r.doc_names or '—' }}</td>
+      <td class="small num">{{ day_ar(r.last_date) if r.last_date else '—' }}</td>
+      <td class="small num">{% if r.stock_qty is not none %}<span {% if r.low %}style="color:var(--red);font-weight:700"{% endif %}>{{ '%g'|format(r.stock_qty) }} {{ r.stock_unit or '' }}</span>{% if r.low %} <span class="tiny" style="color:var(--red)">{{ ic('alert',14) }}</span>{% endif %}{% else %}<span class="tiny muted">—</span>{% endif %}</td>
+      <td class="small num">{% if r.stock_cost is not none %}{{ fmt(r.stock_cost) }}{% else %}—{% endif %}</td></tr>
+    {% endfor %}
+    {% if not d.rows %}<tr><td colspan="7" class="small muted" style="text-align:center;padding:14px">لا توجد أدوية اتكتبت في الفترة دي</td></tr>{% endif %}
+    </tbody></table></div>
+</div>
+{% endblock %}

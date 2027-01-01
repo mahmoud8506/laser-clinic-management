@@ -1,0 +1,102 @@
+{% extends 'base_desk.html' %}{% block pagetitle %}الأدوية
+{% endblock %}
+{% block content %}
+<div class="panel" style="margin-bottom:14px">
+  <div class="ph"><div><div class="t">قائمة الأدوية</div>
+    <div class="s">{{ rows|length }} دوا — بتظهر في اقتراحات فورم العلاج في تقرير الجلسة</div></div>
+    <div class="row" style="gap:6px;align-items:center">
+      <input id="dq" placeholder="بحث بالاسم أو الجرعة" style="height:28px;border-radius:8px;border:1px solid var(--line);padding:0 8px;font-size:11px;width:170px">
+      <a class="mini" href="/drugs.xlsx">تنزيل (Excel)</a>
+      <a class="mini" href="/drugs/template.xlsx">تنزيل قالب (Excel)</a>
+      <a class="mini" href="/reports/drugs">تقرير الاستخدام</a>
+      <a class="mini" href="/settings">رجوع للإعدادات</a></div></div>
+  <div class="tblwrap"><table class="tbl">
+    <thead><tr><th>اسم الدوا</th><th>الجرعة / التركيز</th><th>الشكل</th><th>تعليمات الاستخدام</th><th>المدة الافتراضية</th><th>متوفر بالعيادة</th><th>المخزون</th><th>سعر الوحدة</th><th>مرات الاستخدام</th><th>الحالة</th><th></th></tr></thead>
+    <tbody>
+    {% for d in rows %}
+    <tr>
+      <td><input form="d{{ d.id }}" name="name" value="{{ d.name or '' }}" style="height:28px;font-size:11px;width:150px"></td>
+      <td><input form="d{{ d.id }}" name="dose" value="{{ d.dose or '' }}" style="height:28px;font-size:11px;width:110px"></td>
+      <td><select form="d{{ d.id }}" name="form" style="height:28px;font-size:11px">
+            <option value=""></option>
+            {% for f in forms %}<option value="{{ f }}" {{ 'selected' if d.form==f }}>{{ f }}</option>{% endfor %}
+          </select></td>
+      <td><input form="d{{ d.id }}" name="usage" value="{{ d.usage or '' }}" placeholder="مثال: دهن على الوجه مساءً"
+                 style="height:28px;font-size:11px;width:220px"></td>
+      <td><div class="row" style="gap:3px;align-items:center">
+            <input form="d{{ d.id }}" name="dur_n" value="{{ (d.dur or '').split(' ')[0] if d.dur else '' }}" class="num"
+                   style="height:28px;width:52px;font-size:11px">
+            <select form="d{{ d.id }}" name="dur_unit" style="height:28px;font-size:11px">
+              <option value="يوم" {{ 'selected' if (d.dur or '').endswith('يوم') or not d.dur }}>يوم</option>
+              <option value="أسبوع" {{ 'selected' if (d.dur or '').endswith('أسبوع') }}>أسبوع</option>
+            </select></div></td>
+      <td><label class="small" style="display:flex;gap:4px;align-items:center">
+            <input form="d{{ d.id }}" type="checkbox" name="in_clinic" value="1" {{ 'checked' if d.in_clinic }}>نعم</label>
+          <div class="tiny {% if d.in_clinic %}muted{% else %}muted{% endif %}">{{ 'متوفر بالعيادة' if d.in_clinic else 'يُشترى من الخارج' }}</div></td>
+      <td class="small num">
+        {% if d.stock_qty is not none %}
+          <span {% if d.low %}style="color:var(--red);font-weight:700"{% endif %}>{{ '%g'|format(d.stock_qty) }} {{ d.stock_unit or '' }}</span>
+          {% if d.low %}<span class="tiny" style="color:var(--red)"> {{ ic('alert',14) }} {{ 'خلص' if d.stock_qty|float <= 0 else 'قرب يخلص' }}</span>{% endif %}
+        {% else %}<span class="tiny muted">مش مربوط بصنف</span>{% endif %}
+      </td>
+      <td class="num small">{% if d.stock_cost is not none %}{{ fmt(d.stock_cost) }}{% else %}—{% endif %}</td>
+      <td class="num small">{{ d.used or 0 }}</td>
+      <td><label class="small" style="display:flex;gap:4px;align-items:center">
+            <input form="d{{ d.id }}" type="checkbox" name="active" value="1" {{ 'checked' if d.active }}>نشط</label></td>
+      <td><div class="row" style="gap:4px">
+        <form id="d{{ d.id }}" method="post" action="/drugs/save"><input type="hidden" name="id" value="{{ d.id }}">
+          <button class="mini">حفظ</button></form>
+        <form method="post" action="/drugs/{{ d.id }}/delete" onsubmit="return confirm('متأكد من مسح «{{ d.name }}»؟')">
+          <button class="mini" style="color:var(--red)">مسح</button></form></div></td>
+    </tr>
+    {% endfor %}
+    {% if not rows %}<tr><td colspan="11" class="small muted" style="text-align:center;padding:14px">لا توجد أدوية محفوظة — ضيف من تحت</td></tr>{% endif %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="panel">
+  <div class="ph"><div><div class="t">إضافة دوا جديد</div><div class="s">بيتحفظ ويظهر في الاقتراحات على طول</div></div></div>
+  <form method="post" action="/drugs/save" style="padding:12px 16px">
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+      <input name="name" placeholder="اسم الدوا" required style="height:32px;font-size:11.5px;width:170px">
+      <input name="dose" placeholder="الجرعة / التركيز" style="height:32px;font-size:11.5px;width:130px">
+      <select name="form" style="height:32px;font-size:11.5px">
+        <option value=""></option>
+        {% for f in forms %}<option value="{{ f }}">{{ f }}</option>{% endfor %}
+      </select>
+      <input name="usage" placeholder="تعليمات الاستخدام (دهن على الوجه مساءً / قبل النوم)" style="height:32px;font-size:11.5px;flex:1 1 240px;min-width:0">
+      <input name="dur_n" type="number" min="1" placeholder="المدة" class="num" style="height:32px;width:76px;font-size:11.5px">
+      <select name="dur_unit" style="height:32px;font-size:11.5px">
+        <option value="يوم">يوم</option><option value="أسبوع">أسبوع</option>
+      </select>
+      <label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" name="in_clinic" value="1">متوفر بالعيادة</label>
+      <label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" name="active" value="1" checked>نشط</label>
+      <button class="btn sm">إضافة</button>
+    </div>
+  </form>
+  <form method="post" action="/drugs/import" enctype="multipart/form-data" style="padding:0 16px 14px">
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+      <span class="small muted">استيراد من (Excel):</span>
+      <input type="file" name="file" accept=".xlsx" style="font-size:11px">
+      <button class="btn sm ghost">استيراد</button>
+      <a class="mini" href="/drugs/template.xlsx">تنزيل قالب (Excel)</a>
+      <span class="tiny muted">الأعمدة: اسم الدوا · الجرعة · الشكل · تعليمات الاستخدام · المدة · متوفر بالعيادة (نعم/لا)</span>
+    </div>
+  </form>
+</div>
+<script>
+(function(){
+  var q = document.getElementById('dq');
+  if (!q) return;
+  q.addEventListener('input', function(){
+    var v = this.value.trim().toLowerCase();
+    var trs = document.querySelectorAll('.tbl tbody tr');
+    for (var i=0;i<trs.length;i++){
+      var t = (trs[i].textContent || '').toLowerCase();
+      trs[i].style.display = (!v || t.indexOf(v) >= 0) ? '' : 'none';
+    }
+  });
+})();
+</script>
+{% endblock %}
