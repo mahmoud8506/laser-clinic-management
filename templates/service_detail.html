@@ -61,6 +61,11 @@
         <div><label class="flabel">تعليمات بعد الجلسة</label>
           <textarea name="aftercare" rows="3" style="width:100%">{{ s.aftercare or '' }}</textarea></div>
       </div>
+      <div style="margin-top:10px">
+        <label class="flabel">إقرار المريضة (قالب الخدمة)</label>
+        <textarea name="consent" rows="4" style="width:100%" placeholder="اتركيه فارغًا لاستخدام نص الإقرار الافتراضي">{{ s.consent or '' }}</textarea>
+        <div class="tiny muted" style="margin-top:4px">النص ده بيتطبع في الروشتة مع خانة توقيع وتاريخ وشاهد، وبيتعدل لكل جلسة على حدة.</div>
+      </div>
       <div class="tplbox">
         <div class="tplboxhead">
           <div class="tplboxinfo">

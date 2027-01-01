@@ -61,7 +61,7 @@
     if(v>last+6 && v>80){ fab.classList.add('qp-hide'); }
     else if(v<last-6 || v<80){ fab.classList.remove('qp-hide'); }
     last=v;
-    /* بعد ما السكرول يهدى الزرار يرجع يظهر — المساحة تحت آخر كارت بتخليه ما يغطيش حاجة */
+    /* بعد ما السكرول يهدى الزرار يرجع يظهر — المساحة تحت آخر كارت بتاجعله ما يغطيش شيء */
     clearTimeout(idle);
     idle=setTimeout(function(){ fab.classList.remove('qp-hide'); }, 450);
   }

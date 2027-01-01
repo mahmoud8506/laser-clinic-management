@@ -166,7 +166,7 @@
             <div><label>الاسم</label><input name="name" value="{{ u.name }}" required></div>
             <div><label>الموبايل</label><input name="phone" value="{{ u.phone or '' }}" class="ltr"></div>
             <div><label>كود الدخول (PIN)</label><input name="pin" value="{{ u.pin or '' }}" class="num"></div>
-            <div><label>كلمة مرور جديدة</label><input name="password" type="password" placeholder="اتركه فاضي لو مش عايز تغيّره"></div>
+            <div><label>كلمة مرور جديدة</label><input name="password" type="password" placeholder="اتركه فارغًا إن لم ترغب في تغييره"></div>
             <div><label>الدور</label><select name="role" {% if u.id == me_id %}disabled title="مش ممكن تغيّر دورك انت"{% endif %}>
               {% for k, lbl in role_labels.items() %}
               <option value="{{ k }}" {{ 'selected' if u.role == k }}>{{ lbl }}</option>

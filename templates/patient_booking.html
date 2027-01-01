@@ -29,7 +29,7 @@
     <a class="btn" href="/patient/login" style="width:100%;margin-top:10px">صفحة الدخول</a>
     {% if not account_ok %}
     <details style="margin-top:10px">
-      <summary class="tiny" style="cursor:pointer;color:var(--rose-d)">تحبي تغيّري كلمة المرور دلوقتي؟</summary>
+      <summary class="tiny" style="cursor:pointer;color:var(--rose-d)">تحبي تغيّري كلمة المرور الآن؟</summary>
       {% if account_err %}<div class="flash err" style="margin-top:8px">{{ account_err }}</div>{% endif %}
       <form method="post" action="/booking/account">
         <input type="hidden" name="token" value="{{ sel.token }}">
@@ -149,7 +149,7 @@
   <div class="card pad" style="margin-bottom:12px;display:flex;align-items:center;gap:10px">
     <span style="width:34px;height:34px;border-radius:11px;background:var(--rose-l);color:var(--rose-d);display:grid;place-items:center">{{ ic('gift',18) }}</span>
     <div style="flex:1"><div class="tname" style="font-size:11.5px">العروض</div>
-      <div class="tsub">{% if offers %}{{ offers|length }} عرض شغال دلوقتي{% else %}لا توجد عروض حالياً{% endif %}</div></div>
+      <div class="tsub">{% if offers %}{{ offers|length }} عرض شغال الآن{% else %}لا توجد عروض حالياً{% endif %}</div></div>
     {% if offers %}<span class="badge b-done"><i></i>{{ offers|length }}</span>{% endif %}
   </div>
   <div class="card pad" style="margin-bottom:12px">

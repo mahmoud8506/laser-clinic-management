@@ -2,7 +2,7 @@
 {% block content %}
 <div class="kpis">
   <div class="kpi"><div class="ki" style="background:var(--gold-l);color:#8F6D22">{{ ic('star',18) }}</div>
-    <div><div class="kl">المتوسط العام</div><div class="kv num">{{ overall }} / 5</div><div class="kc">{{ rows|length }} تقييم</div></div></div>
+    <div><div class="kl">المتوسط العام</div><div class="kv num">{{ (overall ~ ' / 5') if rows else '—' }}</div><div class="kc">{{ rows|length }} تقييم</div></div></div>
   {% for key, label in fields %}
   <div class="kpi"><div class="ki" style="background:var(--rose-l);color:var(--rose-d)">{{ ic('star',18) }}</div>
     <div><div class="kl">{{ label }}</div><div class="kv num">{{ avg[key] }}</div><div class="kc">من 5</div></div></div>
@@ -10,7 +10,17 @@
 </div>
 
 <div class="panel mt14">
-  <div class="ph"><div><div class="t">التقييمات</div><div class="s">آخر {{ rows|length }} تقييم</div></div></div>
+  <div class="ph"><div><div class="t">التقييمات</div><div class="s">{{ rows|length }} تقييم{% if frm or to %} في الفترة المحددة{% endif %}</div></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">
+      <a class="mini" href="/ratings.pdf?from={{ frm }}&to={{ to }}" target="_blank" rel="noopener">تنزيل (PDF)</a>
+      <a class="mini" href="/ratings.xlsx?from={{ frm }}&to={{ to }}">تنزيل (Excel)</a>
+    </div></div>
+  <form method="get" action="/ratings" class="row" style="gap:6px;padding:10px 12px;flex-wrap:wrap;border-bottom:1px solid var(--line2)">
+    <div><label class="flabel">من تاريخ</label><input type="date" name="from" value="{{ frm }}" class="ltr"></div>
+    <div><label class="flabel">إلى تاريخ</label><input type="date" name="to" value="{{ to }}" class="ltr"></div>
+    <button class="btn sm" style="align-self:flex-end">اعرض</button>
+    {% if frm or to %}<a class="mini" href="/ratings" style="align-self:flex-end">إلغاء الفلتر</a>{% endif %}
+  </form>
   <table class="tbl">
     <thead><tr><th>المريضة</th><th>الجلسة</th><th>التاريخ</th>{% for k,l in fields %}<th>{{ l }}</th>{% endfor %}<th>ملاحظة</th></tr></thead>
     <tbody>
@@ -20,7 +30,7 @@
       {% for k,l in fields %}<td class="num">{{ r[k] }}</td>{% endfor %}
       <td class="small muted">{{ r.note or '—' }}</td></tr>
     {% endfor %}
-    {% if not rows %}<tr><td colspan="8" class="small muted" style="text-align:center;padding:18px">لا توجد تقييمات لسه</td></tr>{% endif %}
+    {% if not rows %}<tr><td colspan="8" class="small muted" style="text-align:center;padding:18px">لا توجد تقييمات بعد</td></tr>{% endif %}
     </tbody>
   </table>
 </div>

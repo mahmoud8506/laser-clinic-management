@@ -1786,13 +1786,22 @@ def build_prescription(d, center_name='', logo_path=None, stamp=''):
         pdf.set_xy(18, y)
         pdf.cell(W - 8, 6, '%d.  %s' % (i, m.get('name', '')), align='R')
         yy = y + 7.2
-        line2 = '   ·   '.join([x for x in [m.get('dose'), m.get('freq'), m.get('dur')] if x])
-        if line2:
-            pdf.set_font('Cairo', '', 9)
-            pdf.set_text_color(*INK)
-            pdf.set_xy(24, yy)
-            pdf.cell(W - 14, 5.2, line2, align='R')
-            yy += 5.6
+        # الجرعة والتكرار والمدة: ثلاث خانات مرتّبة جنب بعض بدل جملة واحدة
+        _cols = [('الجرعة', m.get('dose')), ('التكرار', m.get('freq')), ('المدة', m.get('dur'))]
+        if any(v for _, v in _cols):
+            _inner = W - 14
+            _cw = _inner / 3.0
+            for _i, (_lab, _val) in enumerate(_cols):
+                _x = 24 + _inner - (_cw * (_i + 1))
+                pdf.set_font('Cairo', '', 7.6)
+                pdf.set_text_color(*MUTED)
+                pdf.set_xy(_x, yy)
+                pdf.cell(_cw - 2, 4.4, _lab, align='R')
+                pdf.set_font('Cairo', 'B', 9.2)
+                pdf.set_text_color(*INK)
+                pdf.set_xy(_x, yy + 4.4)
+                pdf.cell(_cw - 2, 5.0, (_val or '—'), align='R')
+            yy += 10.6
         if m.get('usage'):
             pdf.set_font('Cairo', '', 8.8)
             pdf.set_text_color(*MUTED)
@@ -1807,6 +1816,36 @@ def build_prescription(d, center_name='', logo_path=None, stamp=''):
         pdf.set_draw_color(240, 232, 228)
         pdf.line(20, yy, 14 + W - 4, yy)
         pdf.set_y(yy + 5.5)
+
+    # ---- إقرار المريضة: نص + توقيع وتاريخ وشاهد من العيادة ----
+    _cons = (d.get('consent') or '').strip()
+    if _cons:
+        _need = 46
+        if pdf.get_y() > pdf.h - 34 - _need:
+            pdf.add_page()
+        y = pdf.get_y() + 4
+        _card(pdf, 14, y, W, 12, fill=(252, 245, 246), border=(226, 195, 203))
+        pdf.set_font('Cairo', 'B', 9.6)
+        pdf.set_text_color(*BRAND_D)
+        pdf.set_xy(18, y + 1.8)
+        pdf.cell(W - 8, 5, 'إقرار المريضة', align='R')
+        pdf.set_font('Cairo', '', 8.4)
+        pdf.set_text_color(*INK)
+        pdf.set_xy(18, y + 13)
+        pdf.multi_cell(W - 8, 4.9, _cons, align='R')
+        yy = pdf.get_y() + 9
+        _inner = W - 8
+        _cw = _inner / 3.0
+        for _i, _lab in enumerate(['توقيع المريضة', 'التاريخ', 'شاهد من العيادة']):
+            _x = 18 + _inner - (_cw * (_i + 1))
+            pdf.set_draw_color(196, 186, 190)
+            pdf.set_line_width(0.2)
+            pdf.line(_x + 4, yy + 9, _x + _cw - 6, yy + 9)
+            pdf.set_font('Cairo', '', 7.4)
+            pdf.set_text_color(*MUTED)
+            pdf.set_xy(_x, yy + 10)
+            pdf.cell(_cw - 2, 4.4, _lab, align='R')
+        pdf.set_y(yy + 17)
 
     if d.get('next_label'):
         y = pdf.get_y() + 2
@@ -2057,6 +2096,12 @@ class _RepPresc(_Rep):
                 self.image(qp, x=16, y=y - 15, w=15)
             except Exception:
                 pass
+        _rl = self.meta.get('rate') or ''
+        if _rl:
+            self.set_font('Cairo', '', 6.4)
+            self.set_text_color(*MUTED)
+            self.set_xy(33, y - 7.5)
+            self.cell(W - 40, 3.6, _rl, align='R')
         sp = self.meta.get('sign')
         if sp:
             try:
@@ -2117,7 +2162,7 @@ def _presc_body(pdf, d, L, meta, y0=42, allow_break=True):
         y += 10
     for i, m in enumerate(meds, 1):
         lines = 1 + (1 if (m.get('dose') or m.get('freq') or m.get('dur')) else 0)                   + (1 if m.get('usage') else 0)
-        h = 7 + lines * 5.2
+        h = 9 + lines * 5.2
         _need(h + 5)
         _card(pdf, 14, y, W, h, fill=(255, 255, 255), border=LINE, r=3.4)
         pdf.set_fill_color(*BRAND_D)
@@ -2129,14 +2174,23 @@ def _presc_body(pdf, d, L, meta, y0=42, allow_break=True):
         if not m.get('in_clinic'):
             _nm = (_nm + ' *').strip()
         pdf.cell(W - 10, 6, '%d.  %s' % (i, _nm), align='R')
-        yy = y + 8.6
-        l2 = '   ·   '.join([x for x in [m.get('dose'), m.get('freq'), m.get('dur')] if x])
-        if l2:
-            pdf.set_font('Cairo', '', 9.2)
-            pdf.set_text_color(*INK)
-            pdf.set_xy(20, yy)
-            pdf.cell(W - 12, 5, l2, align='R')
-            yy += 5.2
+        yy = y + 8.4
+        _cols = [(L.get('dose', 'الجرعة'), m.get('dose')), (L.get('freq', 'التكرار'), m.get('freq')),
+                 (L.get('dur', 'المدة'), m.get('dur'))]
+        if any(v for _, v in _cols):
+            _inner = W - 14
+            _cw = _inner / 3.0
+            for _i, (_lab, _val) in enumerate(_cols):
+                _x = 20 + _inner - (_cw * (_i + 1))
+                pdf.set_font('Cairo', '', 7.4)
+                pdf.set_text_color(*MUTED)
+                pdf.set_xy(_x, yy)
+                pdf.cell(_cw - 2, 3.8, _lab, align='R')
+                pdf.set_font('Cairo', 'B', 9.2)
+                pdf.set_text_color(*INK)
+                pdf.set_xy(_x, yy + 3.8)
+                pdf.cell(_cw - 2, 5, (_val or '—'), align='R')
+            yy += 9.6
         if m.get('usage'):
             pdf.set_font('Cairo', '', 8.8)
             pdf.set_text_color(*MUTED)
@@ -2160,6 +2214,35 @@ def _presc_body(pdf, d, L, meta, y0=42, allow_break=True):
         pdf.set_xy(18, y + 7)
         pdf.multi_cell(W - 8, 5, notes, align='R')
         y += nh + 5
+    # ---- إقرار المريضة (نفس ورقة الروشتة) ----
+    _cons = (d.get('consent') or '').strip()
+    if _cons:
+        _tw2 = pdf.multi_cell(W - 12, 4.9, _cons, align='R', split_only=True)
+        _ch = 12 + max(1, len(_tw2)) * 4.9 + 22
+        _need(_ch)
+        _card(pdf, 14, y, W, _ch, fill=(252, 245, 246), border=(226, 195, 203))
+        pdf.set_font('Cairo', 'B', 9.4)
+        pdf.set_text_color(*BRAND_D)
+        pdf.set_xy(18, y + 2.2)
+        pdf.cell(W - 8, 5, 'إقرار المريضة', align='R')
+        pdf.set_font('Cairo', '', 8.4)
+        pdf.set_text_color(*INK)
+        pdf.set_xy(18, y + 8)
+        pdf.multi_cell(W - 8, 4.9, _cons, align='R')
+        _sy = y + _ch - 16
+        _inner2 = W - 8
+        _cw2 = _inner2 / 3.0
+        for _i, _lab in enumerate(['توقيع المريضة', 'التاريخ', 'شاهد من العيادة']):
+            _x = 18 + _inner2 - (_cw2 * (_i + 1))
+            pdf.set_draw_color(196, 186, 190)
+            pdf.set_line_width(0.2)
+            pdf.line(_x + 4, _sy + 7, _x + _cw2 - 6, _sy + 7)
+            pdf.set_font('Cairo', '', 7.2)
+            pdf.set_text_color(*MUTED)
+            pdf.set_xy(_x, _sy + 8)
+            pdf.cell(_cw2 - 2, 4.2, _lab, align='R')
+        y += _ch + 6
+
     if d.get('next_label'):
         _need(20)
         y += 2
@@ -2177,20 +2260,18 @@ def _presc_body(pdf, d, L, meta, y0=42, allow_break=True):
 
 
 def build_prescription_b(d, center_name='', logo_path=None, stamp='', lang='ar',
-                         qr_path=None, sign_path=None, size='A4', copies=1):
+                         qr_path=None, sign_path=None, size='A4', copies=1, footer_line='',
+                         rate_line=''):
     """الروشتة المعتمدة (B). size: A4 أو A5. copies=2: نسختين على ورقة A4 عرضية."""
     L = _presc_labels(lang)
     meta = {'center': center_name or '', 'day': d.get('date_label', ''),
             'stamp': stamp or _stamp_now(),
             'logo': _logo_path(logo_path), 'title': L['title'], 'footer': (center_name or ''),
-            'footer2': '', 'qr': qr_path, 'sign': sign_path}
+            'footer2': '', 'qr': qr_path, 'sign': sign_path, 'rate': rate_line}
     _sno = d.get('session_no') or ''
     _pdate = _stamp_now()
     _pno = d.get('presc_no') or ''
-    _f2 = ('%s %s  ·  %s %s' % (L['session'], _sno, L['printed'], _pdate)) if _sno else ('%s %s' % (L['printed'], _pdate))
-    if _pno:
-        _f2 = ('%s %s  ·  ' % (L.get('presc', 'روشتة رقم'), _pno)) + _f2
-    meta['footer2'] = _f2
+    meta['footer2'] = (footer_line or '')
     size = (size or 'A4').upper()
     scale = (148.0 / 210.0) if size == 'A5' else 1.0
 
@@ -2241,6 +2322,12 @@ def _presc_footer_at(pdf, meta, y=None):
             pdf.image(qp, x=16, y=yy - 15, w=15)
         except Exception:
             pass
+    rl = meta.get('rate') or ''
+    if rl:
+        pdf.set_font('Cairo', '', 6.2)
+        pdf.set_text_color(*MUTED)
+        pdf.set_xy(34, yy - 6)
+        pdf.cell(W - 40, 3.4, rl, align='R')
     sp = meta.get('sign')
     if sp:
         try:
@@ -2303,4 +2390,56 @@ def build_payout_voucher(d, center_name='', currency='ج.م', logo_path=None, st
     _sec(pdf, 'التوقيعات')
     _tbl(pdf, ['الطبيبة', 'الإدارة', 'المستلم'], [['', '', '']],
          [W / 3, W / 3, W / 3], ['CENTER', 'CENTER', 'CENTER'])
+    return bytes(pdf.output())
+
+
+def build_ratings(d, center_name='', logo_path=None, stamp='', fields=None):
+    """تقرير تقييمات المرضى: المتوسطات + قايمة التقييمات في الفترة."""
+    fields = fields or [('r_session', 'الجلسة'), ('r_staff', 'الطاقم'),
+                        ('r_place', 'المكان'), ('r_treatment', 'العلاج')]
+    _lbl = d.get('label') or ''
+    if not _lbl:
+        _f, _t = (d.get('frm') or ''), (d.get('to') or '')
+        _lbl = ('من %s إلى %s' % (_f, _t)) if (_f or _t) else 'كل الفترات'
+    meta = {'center': center_name or '', 'day': _lbl, 'stamp': stamp or _stamp_now(),
+            'logo': _logo_path(logo_path), 'title': 'تقرير تقييمات المرضى'}
+    pdf = _Rep(meta)
+    pdf.add_page()
+    avg = d.get('avg') or {}
+    _kpis(pdf, [('عدد التقييمات', str(d.get('n') or 0), '')] +
+                [(lbl, str(avg.get(k, 0)), 'من 5') for k, lbl in fields] +
+                [('المتوسط العام', str(d.get('overall') or 0), 'من 5')], '')
+    _sec(pdf, 'الفترة')
+    _tbl(pdf, ['البند', 'التفاصيل'], [['الفترة', _lbl],
+                                     ['عدد التقييمات', str(d.get('n') or 0)]],
+         [W - 78, 78], ['RIGHT', 'RIGHT'])
+    _sec(pdf, 'التقييمات')
+    rows = [[r['pname'], r['sname'] or '', str(r['sdate'] or '')] +
+            [str(r[k] if r[k] is not None else '') for k, _ in fields] +
+            [(r['note'] or '—'), (r['created_at'] or '')[:10]] for r in (d.get('rows') or [])]
+    if not rows:
+        _none(pdf, 'لا توجد تقييمات في هذه الفترة.')
+    else:
+        _tbl(pdf, ['المريضة', 'الخدمة', 'تاريخ الجلسة'] + [l for _, l in fields] +
+                  ['ملاحظة', 'تاريخ التقييم'],
+             rows, [34, 34, 22] + [16] * len(fields) + [40, 22], ['RIGHT'] * (5 + len(fields)))
+    return bytes(pdf.output())
+
+
+def build_presc_report(d, center_name='', logo_path=None, stamp=''):
+    """تقرير الروشتات المكتوبة في فترة (مع فلترة اختيارية بالدواء)."""
+    meta = {'center': center_name or '', 'day': d.get('label') or '', 'stamp': stamp or _stamp_now(),
+            'logo': _logo_path(logo_path), 'title': 'تقرير الروشتات'}
+    pdf = _Rep(meta); pdf.add_page()
+    _kpis(pdf, [('عدد الروشتات', str(d.get('n') or 0), ''),
+                ('الفترة', d.get('label') or '', ''),
+                ('الدواء', (d.get('drug') or 'كل الأدوية'), '')], '')
+    _sec(pdf, 'الروشتات')
+    rows = [[r['date'] or '', r['pname'], r['pcode'] or '', r['sname'] or '', r['dname'] or '',
+             (r['meds'] or '—'), str(r['nmeds'] or 0)] for r in (d.get('rows') or [])]
+    if not rows:
+        _none(pdf, 'لا توجد روشتات في هذه الفترة.')
+    else:
+        _tbl(pdf, ['التاريخ', 'المريضة', 'ملف', 'الخدمة', 'الطبيبة', 'الأدوية', 'العدد'],
+             rows, [22, 34, 16, 30, 30, 48, 14], ['RIGHT'] * 7)
     return bytes(pdf.output())

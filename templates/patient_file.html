@@ -1,6 +1,19 @@
 {% extends 'base_desk.html' %}{% block pagetitle %}ملف المريضة{% endblock %}
 {% block content %}
+<script>
+function pfPick(inp){
+  var box = inp.closest('.filepick'); if(!box) return;
+  var nm = box.querySelector('.fp-name');
+  if (nm) nm.textContent = (inp.files && inp.files[0]) ? inp.files[0].name : 'لم يتم اختيار ملف';
+}
+</script>
 <style>
+  /* رفع الملفات بشكل عربي بدل نص المتصفح الإنجليزي */
+  .filepick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .filepick input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+  .filepick .fp-btn{display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:11px;
+    border:1px solid var(--line);background:#fff;color:var(--ink2);font-weight:600;font-size:11.5px;cursor:pointer}
+  .filepick .fp-name{font-size:10.5px;color:var(--muted)}
   /* ملف المريضة — سطر البيانات وأزرار الإجراءات على الموبايل */
   .pmeta{line-height:1.7}
   .pphone{white-space:nowrap}
@@ -56,6 +69,7 @@
           <button class="mini" style="color:var(--red)">حذف الصورة</button></form>{% endif %}
       </div>
         <div class="pills pfile-pills">{% if can_edit_data and not request.args.get('edit') %}<a class="pill" href="?edit=1">{{ ic('edit',15) }} تعديل البيانات</a>{% endif %}<a class="pill" href="/patients/{{ p.id }}/card">{{ ic('card',15) }} كارت المريضة</a>
+          <a class="pill" href="#consents">{{ ic('check',15) }} إقرارات المريضة{% if consents %} <span class="num">{{ consents|length }}</span>{% endif %}</a>
           {% if can('patients','edit') %}
           <form method="post" action="/patients/{{ p.id }}/account" style="margin:0">
             <input type="hidden" name="next" value="/patients/{{ p.id }}">
@@ -134,13 +148,19 @@
         <a class="pill" href="{{ login.link }}" target="_blank">صفحة الدخول</a></div>
       <div style="padding:12px 16px">
         <div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span class="small muted">اسم المستخدم (الموبايل)</span><span class="small ltr">{{ login.user }}</span></div>
-        <div class="spread" style="padding:5px 0"><span class="small muted">كلمة المرور</span>
-          <span class="small">{% if login.default %}<span class="ltr">{{ login.pw }}</span> <span class="tiny muted">· الافتراضية</span>{% else %}<span class="tiny muted">غيّرتها المريضة</span>{% endif %}</span></div>
-        <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
-          <button class="mini gh" onclick="navigator.clipboard.writeText('{{ login.user }} / {{ login.pw or login.user }}');this.textContent='اتنسخت {{ ic('check',14) }}'">نسخ بيانات الدخول</button>
-          <form method="post" action="/patients/{{ p.id }}/reset" style="display:inline"><button class="mini">رجّع كلمة المرور 1234</button></form>
-          <form method="post" action="/patients/{{ p.id }}/send-card" style="display:inline"><button class="mini">أرسل الكارت</button></form>
-          <a class="mini" href="/patients/{{ p.id }}/card">افتح الكارت</a>
+        <div style="padding:6px 0 2px">
+          <div class="spread" style="align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="small muted">كلمة المرور</span>
+            <span class="small">{% if login.default %}<span class="ltr">{{ login.pw }}</span>{% else %}<span class="tiny muted">غيّرتها المريضة</span>{% endif %}</span>
+          </div>
+          {% if login.default %}<div class="tiny muted" style="margin-top:3px">كلمة المرور الافتراضية</div>{% endif %}
+        </div>
+        <button type="button" class="btn sm ghost" style="width:100%;margin-top:10px"
+                onclick="navigator.clipboard.writeText('{{ login.user }} / {{ login.pw or login.user }}');this.textContent='اتنسخت بيانات الدخول'">نسخ بيانات الدخول</button>
+        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
+          <form method="post" action="/patients/{{ p.id }}/reset" style="flex:1 1 46%;margin:0"><button class="mini" style="width:100%">رجّع كلمة المرور 1234</button></form>
+          <form method="post" action="/patients/{{ p.id }}/send-card" style="flex:1 1 46%;margin:0"><button class="mini" style="width:100%">أرسل الكارت</button></form>
+          <a class="mini" href="/patients/{{ p.id }}/card" style="flex:1 1 100%;justify-content:center">افتح الكارت</a>
         </div>
       </div>
     </div>
@@ -149,7 +169,7 @@
       <div class="ph"><div><div class="t">سجل المتابعة</div><div class="s">{{ notes|length }} ملاحظة</div></div></div>
       <div style="padding:10px 16px 14px">
         <form method="post" action="/patients/{{ p.id }}/note" style="margin:0 0 10px">
-          <textarea name="body" placeholder="ملاحظة متابعة: اتصلنا بيها، ردت إمتى، اشتكت من إيه..." style="min-height:56px;font-size:11px"></textarea>
+          <textarea name="body" placeholder="ملاحظة متابعة: تم الاتصال بها، وردّها، وأي شكوى..." style="min-height:56px;font-size:11px"></textarea>
           <div class="row" style="gap:6px;margin-top:6px">
             <select name="kind" style="height:30px;font-size:11px;width:120px">
               <option>متابعة</option><option>اتصال</option><option>شكوى</option><option>ملاحظة طبية</option>
@@ -312,7 +332,7 @@
         {% for a in unbilled[:3] %}
         <div class="it"><span>{{ day_ar_y(a.date) }}{% if a.time %} · {{ t12(a.time) }}{% endif %} · {{ a.sname or '—' }}</span><span class="num">{{ fmt(a.price) }}</span></div>
         {% endfor %}
-        {% if unbilled|length > 3 %}<div class="tiny muted">و{{ unbilled|length - 3 }} موعد كمان</div>{% endif %}
+        {% if unbilled|length > 3 %}<div class="tiny muted">و{{ unbilled|length - 3 }} موعد أيضًا</div>{% endif %}
         <div class="tiny muted" style="margin-top:4px">دي مش من ضمن الجلسات فوق، وبتظهر في كشف الحساب كمستحق.</div>
       </div>
       {% endif %}
@@ -328,7 +348,11 @@
       <div><label class="flabel">النوع</label>
         <select name="kind" style="height:34px;border-radius:9px;border:1px solid var(--line);padding:0 8px">
           <option value="before">قبل</option><option value="after">بعد</option></select></div>
-      <div><label class="flabel">الصورة</label><input type="file" name="photo" accept="image/*"></div>
+      <div><label class="flabel">الصورة</label>
+        <label class="filepick">
+          <input type="file" name="photo" accept="image/*" onchange="pfPick(this)">
+          <span class="fp-btn">اختر صورة</span><span class="fp-name">لم يتم اختيار ملف</span>
+        </label></div>
       <div style="flex:1;min-width:150px"><label class="flabel">ملاحظة</label><input name="note" placeholder="جلسة 3 · ليزر وجه"></div>
       <button class="btn sm">إضافة صورة</button>
     </form>
@@ -378,8 +402,23 @@
       {% if not photos %}<div class="small muted">لا يوجد صور لسه — ارفعي صورة قبل وأخرى بعد.</div>{% endif %}
     </div>
   </div>
-  <div class="panel">
-    <div class="ph"><div><div class="t">إقناع موقّع</div><div class="s">{{ consents|length }} إقرار</div></div></div>
+  <div class="panel" style="flex:none">
+      <div class="ph"><div><div class="t">الروشتات</div><div class="s">{{ presc_rows|length }} روشتة</div></div></div>
+      <div style="padding:10px 12px">
+        {% for r in presc_rows %}
+        <div class="scard" style="margin-bottom:7px">
+          <div class="r1"><span class="sdate">{{ day_ar(r.date) }}{% if r.time %} · {{ t12(r.time) }}{% endif %}</span>
+            <span class="tiny muted">{{ r.nmeds }} دواء{% if r.presc_no %} · رقم {{ r.presc_no }}{% endif %}</span></div>
+          <div class="r2"><span class="ssvc">{{ r.sname }}</span></div>
+          <div class="sacts">
+            <a class="mini go" href="/sessions/{{ r.id }}/prescription.pdf?save=1" target="_blank" rel="noopener">عرض وطباعة</a>
+            <a class="mini" href="/sessions/{{ r.id }}/report">صفحة الجلسة</a>
+          </div>
+        </div>
+        {% endfor %}
+        {% if not presc_rows %}<div class="tiny muted">لا توجد روشتات لهذه المريضة بعد.</div>{% endif %}
+      </div>
+    <div class="ph" id="consents"><div><div class="t">إقرارات المريضة</div><div class="s">{{ consents|length }} إقرار موقّع</div></div></div>
     <form method="post" action="/patients/{{ p.id }}/consent" enctype="multipart/form-data" style="padding:12px 16px">
       <label class="flabel">نوع الإقرار</label>
       <select name="kind" style="height:34px;border-radius:9px;border:1px solid var(--line);padding:0 8px;width:100%">
@@ -387,8 +426,11 @@
       <label class="flabel" style="margin-top:8px">ملاحظة</label>
       <input name="note" placeholder="موافقة على استخدام الصور للأغراض الطبية">
       <label class="flabel" style="margin-top:8px">صورة التوقيع (اختياري)</label>
-      <input type="file" name="signature" accept="image/*">
-      <button class="btn sm" style="margin-top:10px">تسجيل الإقناع</button>
+      <label class="filepick">
+        <input type="file" name="signature" accept="image/*" onchange="pfPick(this)">
+        <span class="fp-btn">اختر صورة التوقيع</span><span class="fp-name">لم يتم اختيار ملف</span>
+      </label>
+      <button class="btn sm" style="margin-top:10px">تسجيل الإقرار</button>
     </form>
     <table class="tbl z">
       <thead><tr><th>التاريخ</th><th>النوع</th><th>الموقّع</th><th>التوقيع</th></tr></thead>

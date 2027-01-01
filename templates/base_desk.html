@@ -99,4 +99,30 @@ if ('serviceWorker' in navigator) {
   } catch(e){}
 })();
 </script>
+<script>
+(function(){
+  function wrap(inp){
+    if (!inp || inp.dataset.arpick) return;
+    if (inp.closest('.filepick')) { inp.dataset.arpick='1'; return; }
+    inp.dataset.arpick='1';
+    var box=document.createElement('span'); box.className='filepick ar';
+    var btn=document.createElement('span'); btn.className='fp-btn';
+    var nm=document.createElement('span'); nm.className='fp-name'; nm.textContent='لم يتم اختيار ملف';
+    inp.parentNode.insertBefore(box, inp);
+    box.appendChild(inp); box.appendChild(btn); box.appendChild(nm);
+    var multi = inp.multiple;
+    btn.textContent = multi ? 'اختر ملفات' : 'اختر ملفًا';
+    inp.addEventListener('change', function(){
+      var f=inp.files||[];
+      nm.textContent = f.length ? (f.length>1 ? ('تم اختيار '+f.length+' ملفات') : f[0].name) : 'لم يتم اختيار ملف';
+    });
+  }
+  function all(){ var l=document.querySelectorAll('input[type=file]'); for (var i=0;i<l.length;i++) wrap(l[i]); }
+  if (document.readyState!=='loading') all(); else document.addEventListener('DOMContentLoaded', all);
+  document.addEventListener('click', function(e){
+    var b=e.target.closest && e.target.closest('.filepick .fp-btn');
+    if (b){ var inp=b.parentNode.querySelector('input[type=file]'); if(inp) inp.click(); }
+  }, false);
+})();
+</script>
 </body></html>

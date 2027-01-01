@@ -1,6 +1,0 @@
-{# فوتر المركز — اسم المركز والعنوان وأرقام التليفون #}
-<div class="cfoot">
-  <div class="cf-n">{{ brand }}</div>
-  {% if setting_address %}<div class="cf-l">{{ setting_address }}</div>{% endif %}
-  {% if setting_phones %}<div class="cf-l">{% for ph in setting_phones %}<span class="ltr">{{ ph }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</div>{% endif %}
-</div>

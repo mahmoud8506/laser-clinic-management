@@ -50,10 +50,12 @@
   {% endif %}
 </div>
 {% endif %}
-<div class="roombusy">
-  <span class="rbl">القاعات المشغولة دلوقتي:</span>
-  {% if busy_rooms %}{% for r in busy_rooms %}<span class="rchip">{{ r.name }} · لحد {{ r.until }}</span>{% endfor %}
-  {% else %}<span class="rchip free">لا يوجد قاعة محجوزة في الوقت ده</span>{% endif %}
+<div class="roombusy" style="display:block">
+  <div class="rbl" style="margin-bottom:6px">القاعات المشغولة الآن</div>
+  <div class="rchips">
+    {% if busy_rooms %}{% for r in busy_rooms %}<span class="rchip">{{ r.name }} · حتى {{ r.until }}</span>{% endfor %}
+    {% else %}<span class="rchip free">لا توجد قاعة محجوزة الآن</span>{% endif %}
+  </div>
 </div>
 <div class="qwrap mt14">
   <div class="qcol">

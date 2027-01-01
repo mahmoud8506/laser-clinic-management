@@ -74,7 +74,7 @@
     {% if user.role == 'manager' %}
     <label class="flabel">نسبة الطبيبة للحالة دي % (المدير بس)</label>
     <input name="share_override" type="number" step="0.1" min="0" max="100" value="{{ s.share_override if s.share_override not in (None,'') else '' }}"
-           placeholder="فاضية = نسبة الطبيبة الافتراضية" style="max-width:220px">
+           placeholder="فارغة = النسبة الافتراضية للطبيبة" style="max-width:220px">
     {% endif %}
     <label class="flabel">ملاحظات الجلسة</label>
     <textarea name="notes">{{ s.notes or '' }}</textarea>
@@ -109,7 +109,7 @@
       <form method="post" action="/sessions/{{ s.id }}/meds/add">
         <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
           <div style="position:relative;flex:1 1 190px;min-width:0">
-            <input id="medPick" name="name" placeholder="دوّر على الدوا أو اكتب اسم جديد" required autocomplete="off"
+            <input id="medPick" name="name" placeholder="ابحث عن الدواء أو اكتب اسمًا جديدًا" required autocomplete="off"
                    style="height:30px;width:100%;border-radius:8px;border:1px solid var(--line);padding:0 8px;font-size:11px">
             <div id="medList" hidden
                  style="position:absolute;z-index:30;top:32px;right:0;left:0;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.09);max-height:190px;overflow:auto"></div>
@@ -124,7 +124,7 @@
           <select id="medDurU" name="dur_unit" style="height:30px;border-radius:8px;border:1px solid var(--line);padding:0 6px;font-size:11px">
             {% for v,l in dur_units %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
           </select>
-          <input id="medUse" name="usage" placeholder="تعليمات الاستخدام (دهن على الوجه مساءً)"
+          <input id="medUse" name="usage" placeholder="تعليمات الاستخدام (الدهان على الوجه مساءً)"
                  style="height:30px;border-radius:8px;border:1px solid var(--line);padding:0 8px;font-size:11px;flex:1 1 190px;min-width:0">
           <input name="note" placeholder="ملاحظة (اختياري)"
                  style="height:30px;border-radius:8px;border:1px solid var(--line);padding:0 8px;font-size:11px;flex:1 1 110px;min-width:0">
@@ -223,6 +223,11 @@
     <div id="svcPrep" hidden>{{ svc.prep or '' }}</div>
     {% endif %}
     <textarea name="aftercare" style="min-height:90px">{{ s.aftercare or '' }}</textarea>
+    <div class="spread" style="align-items:center;gap:8px;margin-top:10px">
+      <label class="flabel" style="margin:0">إقرار المريضة (يتطبع في الروشتة)</label>
+      <span class="tiny muted">يتعدل للجلسة دي بس</span>
+    </div>
+    <textarea name="consent" style="min-height:80px" placeholder="اتركيه فارغًا لاستخدام نص الإقرار الافتراضي">{{ (s.consent or '') or ((svc.consent or '') if svc else '') }}</textarea>
     {% if meds or s.treatment or s.report or s.notes %}
     <div class="card pad" style="margin-top:12px;background:var(--rose-ll);border-color:#F2E1E5">
       <div class="tiny muted">المعروض للمريضة</div>

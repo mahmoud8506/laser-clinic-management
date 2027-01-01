@@ -678,6 +678,18 @@ def migrate(conn):
                 conn.execute("ALTER TABLE services ADD COLUMN aftercare TEXT")
         except Exception:
             pass
+        # إقرار المريضة: قالب نصي لكل خدمة، ونسخة قابلة للتعديل لكل جلسة
+        try:
+            if 'consent' not in _scols:
+                conn.execute("ALTER TABLE services ADD COLUMN consent TEXT")
+        except Exception:
+            pass
+        try:
+            _sescols = {r[1] for r in conn.execute("PRAGMA table_info(sessions)")}
+            if 'consent' not in _sescols:
+                conn.execute("ALTER TABLE sessions ADD COLUMN consent TEXT")
+        except Exception:
+            pass
         cols = {r[1] for r in conn.execute("PRAGMA table_info(packages)")}
         for name, decl in (('interval_days', 'INTEGER'), ('next_date', 'TEXT'), ('doctor_id', 'INTEGER')):
             if name not in cols:

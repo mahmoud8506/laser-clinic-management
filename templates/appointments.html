@@ -44,7 +44,7 @@
 /* ---------- جدول المواعيد على الموبايل: كروت ---------- */
 @media (max-width:700px){
   .starrow{display:grid}
-  /* الجدول يتحوّل كروت مرتبة (بنلغي تنسيق الكروت العام بتاع الجداول هنا) */
+  /* الجدول يتحوّل كروت مرتبة (بنلغي تنسيق الكروت العام الخاص بـ الجداول هنا) */
   .content table.aptbl.cardable thead{display:none}
   .content table.aptbl.cardable,
   .content table.aptbl.cardable tbody{display:block!important;width:100%!important}
@@ -123,7 +123,7 @@ tr.detrow .kv{display:inline-block;margin:0 0 4px 14px}
 {% if user.role in ('manager', 'secretary') and att_rows %}
 <div class="panel" style="margin-bottom:14px">
   <div class="ph"><div><div class="t">حضور الأطباء اليوم</div>
-    <div class="s">تسجيل الحضور والانصراف — اضغط على اسم الطبيبة تشوف مواعيدها اليوم</div></div>
+    <div class="s">تسجيل الحضور والانصراف — اضغط على اسم الطبيبة تاعرض مواعيدها اليوم</div></div>
     <button type="button" class="mini" id="attToggle">طي</button></div>
   <div style="padding:10px 16px 14px" id="attBody">
     {% for a in att_rows %}
@@ -403,7 +403,7 @@ tr.detrow .kv{display:inline-block;margin:0 0 4px 14px}
     var note = p.querySelector('#apFilterNote');
     if (note) {
       note.textContent = (doc || st || mode === 'day')
-        ? ('بيظهر دلوقتي ' + n + ' موعد من ' + rows.length + ' في الأسبوع')
+        ? ('بيظهر الآن ' + n + ' موعد من ' + rows.length + ' في الأسبوع')
         : '';
     }
     [].slice.call(p.querySelectorAll('#apDocs .pill')).forEach(function(el){

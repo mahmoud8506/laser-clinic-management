@@ -87,7 +87,7 @@
               <option value="0" {{ 'selected' if s.stock_alert_on == '0' }}>مقفولة</option></select></div>
         </div>
         <label class="flabel" style="margin-top:8px">App Password (16 حرف من Google)</label>
-        <input name="smtp_pass" type="password" class="ltr" placeholder="اتركه فاضي لو مش عايز تغيّره">
+        <input name="smtp_pass" type="password" class="ltr" placeholder="اتركه فارغًا إن لم ترغب في تغييره">
         <div class="formrow" style="margin-top:8px">
           <div><label class="flabel">اسم المرسل</label><input name="smtp_from" value="{{ s.smtp_from }}" class="ltr"></div>
           <div><label class="flabel">التشغيل</label><select name="email_enabled"><option value="1" {{ 'selected' if s.email_enabled=='1' }}>شغال</option><option value="0" {{ 'selected' if s.email_enabled!='1' }}>مقفول</option></select></div>
@@ -179,7 +179,7 @@
           بيفضل: بيانات المركز، الأطباء، الخدمات، المخزون.
         </div>
         <label style="display:flex;gap:8px;align-items:center;margin-top:10px">
-          <input type="checkbox" name="full"> <span class="small">امسح كمان الأطباء والخدمات والمخزون</span></label>
+          <input type="checkbox" name="full"> <span class="small">امسح أيضًا الأطباء والخدمات والمخزون</span></label>
         <label style="display:flex;gap:8px;align-items:center;margin-top:6px">
           <input type="checkbox" name="sure"> <span class="small">أنا متأكد ومش عايز أرجع البيانات</span></label>
         <label class="flabel" style="margin-top:8px">اكتب كلمة «امسح» للتأكيد</label>

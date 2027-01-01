@@ -37,7 +37,7 @@ app = Flask(__name__, template_folder=os.path.join(BASE, 'templates'),
             static_folder=os.path.join(BASE, 'static'))
 app.secret_key = 'noor-laser-center-local-secret'
 # كوكي الجلسة: SameSite=Lax صريح (بعض المتصفحات بتتصرف غلط لو مش متحدد)، ومش Secure
-# عشان البرنامج بيشتغل محليًا على http كمان.
+# عشان البرنامج بيشتغل محليًا على http أيضًا.
 app.config.setdefault('SESSION_COOKIE_SAMESITE', 'Lax')
 app.config.setdefault('SESSION_COOKIE_HTTPONLY', True)
 app.config['TEMPLATES_AUTO_RELOAD'] = True
@@ -116,7 +116,7 @@ def active_centers():
 
 
 def single_center():
-    """لو فيه مركز نشط واحد بس — هو المختار تلقائيًا في كل حاجة."""
+    """لو فيه مركز نشط واحد بس — هو المختار تلقائيًا في كل شيء."""
     cs = active_centers()
     return cs[0] if len(cs) == 1 else None
 
@@ -362,7 +362,7 @@ _ep('centers', 'delete', 'centers_delete')
 _ep('doctors', 'view', 'doctors', 'doctor_file')
 _ep('doctors', 'add', 'doctors_save')
 _ep('doctors', 'edit', 'doctors_save', 'doctor_services_save', 'doctor_centers_save', 'doctor_toggle')
-# doctor_attendance_mark: مفيش موديول — الراوت نفسه بيسمح للمدير والسكرتيرة بس
+# doctor_attendance_mark: لا يوجد موديول — الراوت نفسه بيسمح للمدير والسكرتيرة بس
 _ep('departments', 'view', 'departments_page')
 _ep('departments', 'add', 'department_new')
 _ep('departments', 'edit', 'department_save', 'department_toggle', 'department_move', 'department_assign')
@@ -373,7 +373,7 @@ _ep('expenses', 'edit', 'expense_save')
 _ep('expenses', 'delete', 'expense_delete')
 _ep('dues', 'view', 'dues', 'doctor_self_pdf', 'dues_pdf_all', 'dues_xlsx',
     'doctor_dues_pdf', 'dues_handover_pdf', 'payout_voucher')
-# dues_handover_pdf: مفيش موديول — الراوت نفسه بيسمح للمدير وللطبيبة على فواتيرها بس
+# dues_handover_pdf: لا يوجد موديول — الراوت نفسه بيسمح للمدير وللطبيبة على فواتيرها بس
 _ep('dues', 'add', 'dues_pay', 'dues_handover')
 _ep('reports', 'view', 'revenue', 'revenue_pdf', 'revenue_xlsx', 'revenue_profit_pdf', 'revenue_profit_xlsx',
     'consumables_report', 'consumables_report_xlsx', 'consumables_report_pdf',
@@ -415,7 +415,7 @@ _ep('doctors', 'edit', 'doctor_photo_delete')
 
 
 def user_perms(user_id=None):
-    """صلاحيات مستخدم — المدير دايمًا كل حاجة."""
+    """صلاحيات مستخدم — المدير دايمًا كل شيء."""
     u = g.get('user') or {}
     uid = user_id or u.get('id')
     if u.get('role') == 'manager' and (user_id is None or user_id == u.get('id')):
@@ -432,7 +432,7 @@ def user_perms(user_id=None):
 
 def seed_user_perms(uid, role=None):
     """يكتب الصلاحيات الافتراضية للموظف لو مالوش صفوف،
-    وأي موديول جديد بيتضاف للموظفين القدامى بالافتراضي بتاع دوره —
+    وأي موديول جديد بيتضاف للموظفين القدامى بالافتراضي الخاص بـ دوره —
     من غير ما يلمس أي موديول متسجل بالفعل (حتى لو متقفّل)."""
     if not role:
         r = q("SELECT role FROM users WHERE id=?", (uid,), one=True)
@@ -541,7 +541,7 @@ def ar_ts(v):
 
 @app.template_global()
 def age_of(p):
-    """السن بيتحسب من تاريخ الميلاد كل مرة — ولو مفيش تاريخ ميلاد نرجع السن المخزّن."""
+    """السن بيتحسب من تاريخ الميلاد كل مرة — ولو لا يوجد تاريخ ميلاد نرجع السن المخزّن."""
     bd = ''
     try:
         bd = (p['birth_date'] if p is not None else '') or ''
@@ -785,7 +785,7 @@ def fname(name):
 
 
 def role_ar(x):
-    """اسم الدور بالعربي — أي مفتاح إنجليزي بيتحوّل، وأي حاجة تانية بتفضل زي ما هي."""
+    """اسم الدور بالعربي — أي مفتاح إنجليزي بيتحوّل، وأي شيء تانية بتفضل زي ما هي."""
     return ROLE_AR.get(x or '', x or '')
 
 
@@ -894,7 +894,7 @@ def permissions_toggle(uid):
     row = {c: (1 if row.get(c) else 0) for c in PERM_COLS}
     row[col] = val
     if col == 'can_view' and not val:
-        # من غير عرض مفيش إضافة/تعديل/حذف — البند كله بيتقفل
+        # من غير عرض بدون إضافة أو تعديل أو حذف — البند كله بيتقفل
         row = {c: 0 for c in PERM_COLS}
     elif col != 'can_view' and val:
         # أي عملية تفتح العرض معاها
@@ -2270,7 +2270,7 @@ def _next_code():
 
 
 def _uname(phone, code):
-    """اسم الدخول = رقم الموبايل، ولو مفيش موبايل نستخدم رقم الملف."""
+    """اسم الدخول = رقم الموبايل، ولو لا يوجد موبايل نستخدم رقم الملف."""
     return ''.join(ch for ch in (phone or '') if ch.isdigit()) or (code or '')
 
 
@@ -3196,7 +3196,7 @@ def doctor_attendance_mark(did):
             log_action('تعديل', 'انصراف الطبيبة #%d' % did)
             flash('تم تسجيل الانصراف', 'ok')
         else:
-            flash('مفيش حضور مسجل اليوم', 'err')
+            flash('لا يوجد حضور مسجل اليوم', 'err')
     return redirect(request.form.get('next') or ('/doctors/%d' % did))
 
 
@@ -3503,7 +3503,7 @@ def send_stock_alerts(force=False):
     items = [c for c in stock_alert_items() if force or not c['alert_sent']]
     notify_stock_alerts(force)
     if not items:
-        return (0, 'مفيش أصناف محتاجة تنبيه')
+        return (0, 'لا توجد أصناف محتاجة تنبيه')
     if not stock_alert_ready():
         return (0, 'الإشعار اتسجل جوه البرنامج — إعدادات الإيميل مش مكتملة')
     conn = DB.connect()
@@ -3618,7 +3618,7 @@ def inventory_supply():
 @app.route('/inventory/alert-now', methods=['POST'])
 def inventory_alert_now():
     n, msg = send_stock_alerts(force=True)
-    flash('تم إرسال تنبيه لـ %d صنف (%s)' % (n, msg) if n else 'مفيش تنبيه اتبعت: %s' % msg,
+    flash('تم إرسال تنبيه لـ %d صنف (%s)' % (n, msg) if n else 'لا يوجد تنبيه اتبعت: %s' % msg,
           'ok' if n else 'err')
     return redirect('/inventory')
 
@@ -3807,14 +3807,144 @@ def patient_rate(sid):
 
 @app.route('/ratings')
 def ratings_page():
-    rows = q("""SELECT r.*, p.name pname, p.phone pphone, s.date sdate, sv.name sname FROM ratings r
-                JOIN patients p ON p.id=r.patient_id JOIN sessions s ON s.id=r.session_id
-                JOIN services sv ON sv.id=s.service_id ORDER BY r.id DESC""")
+    _frm = (request.args.get('from') or '').strip()
+    _to = (request.args.get('to') or '').strip()
+    d = ratings_data(_frm, _to)
+    return render_template('ratings.html', active='الإيراد والتقارير', rows=d['rows'], avg=d['avg'],
+                           overall=d['overall'], fields=RATING_FIELDS, frm=_frm, to=_to)
+
+def ratings_data(frm='', to=''):
+    """تقييمات المرضى في فترة — للعرض والتصدير."""
+    where, args = ['1=1'], []
+    if frm:
+        where.append("substr(r.created_at,1,10) >= ?")
+        args.append(frm)
+    if to:
+        where.append("substr(r.created_at,1,10) <= ?")
+        args.append(to)
+    rows = q("""SELECT r.*, p.name pname, p.phone pphone, s.date sdate, sv.name sname
+                FROM ratings r JOIN patients p ON p.id=r.patient_id
+                JOIN sessions s ON s.id=r.session_id JOIN services sv ON sv.id=s.service_id
+                WHERE %s ORDER BY r.id DESC""" % ' AND '.join(where), tuple(args))
     n = len(rows) or 1
-    avg = {k: round(sum(r[k] for r in rows) / n, 1) if rows else 0 for k, _ in RATING_FIELDS}
+    avg = {k: round(sum(r[k] or 0 for r in rows) / n, 1) if rows else 0 for k, _ in RATING_FIELDS}
     overall = round(sum(avg.values()) / len(avg), 1) if rows else 0
-    return render_template('ratings.html', active='الإيراد والتقارير', rows=rows, avg=avg,
-                           overall=overall, fields=RATING_FIELDS)
+    return {'rows': rows, 'avg': avg, 'overall': overall, 'n': len(rows), 'frm': frm, 'to': to}
+
+
+@app.route('/ratings.xlsx')
+def ratings_xlsx():
+    if not g.get('user') or g.user['role'] not in ('manager', 'doctor'):
+        abort(403)
+    d = ratings_data(request.args.get('from') or '', request.args.get('to') or '')
+    if not report_xlsx.XLSX_OK:
+        flash('تصدير Excel مش متاح على الجهاز ده', 'err')
+        return redirect('/ratings')
+    try:
+        from openpyxl import Workbook
+        wb = Workbook(); wb.remove(wb.active)
+        rows = [[r['pname'], r['sname'], r['sdate']] + [r[k] for k, _ in RATING_FIELDS] +
+                [(r['note'] or ''), (r['created_at'] or '')[:10]] for r in d['rows']]
+        rows.append(['المتوسط', '', ''] + [d['avg'][k] for k, _ in RATING_FIELDS] + ['', ''])
+        report_xlsx._sheet(wb, 'تقييمات المرضى',
+                           ['المريضة', 'الخدمة', 'تاريخ الجلسة'] + [l for _, l in RATING_FIELDS] +
+                           ['ملاحظة', 'تاريخ التقييم'], rows,
+                           [26, 22, 14] + [12] * len(RATING_FIELDS) + [40, 14], total_rows=1)
+        data = report_xlsx._save(wb)
+    except Exception as e:
+        flash('ملف Excel مش متاح: %s' % type(e).__name__, 'err')
+        return redirect('/ratings')
+    resp = make_response(data)
+    resp.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    resp.headers['Content-Disposition'] = 'attachment; filename="ratings.xlsx"'
+    return resp
+
+
+@app.route('/ratings.pdf')
+def ratings_pdf():
+    if not g.get('user') or g.user['role'] not in ('manager', 'doctor'):
+        abort(403)
+    if not pdf_ready():
+        flash(pdf_problem(), 'err')
+        return redirect('/ratings')
+    d = ratings_data(request.args.get('from') or '', request.args.get('to') or '')
+    b = report_pdf.build_ratings(d, center_name=setting('center_name') or '', logo_path=report_logo())
+    return _pdf_resp(b, 'ratings.pdf')
+
+
+def presc_report_data(frm='', to='', drug=''):
+    """الروشتات المكتوبة في فترة، مع فلترة اختيارية باسم الدواء."""
+    where, args = ["1=1"], []
+    if frm:
+        where.append("s.date >= ?"); args.append(frm)
+    if to:
+        where.append("s.date <= ?"); args.append(to)
+    if drug:
+        where.append("EXISTS (SELECT 1 FROM session_meds mm WHERE mm.session_id=s.id AND lower(mm.name) LIKE ?)")
+        args.append('%' + drug.strip().lower() + '%')
+    rows = q("""SELECT s.id, s.date, s.time, s.presc_no, p.name pname, p.code pcode,
+                       sv.name sname, d.name dname,
+                       (SELECT COUNT(*) FROM session_meds m WHERE m.session_id=s.id) nmeds,
+                       (SELECT GROUP_CONCAT(m.name, ' · ') FROM session_meds m WHERE m.session_id=s.id) meds
+                FROM sessions s JOIN patients p ON p.id=s.patient_id
+                JOIN services sv ON sv.id=s.service_id JOIN doctors d ON d.id=s.doctor_id
+                WHERE %s AND EXISTS (SELECT 1 FROM session_meds m WHERE m.session_id=s.id)
+                ORDER BY s.date DESC, s.id DESC""" % ' AND '.join(where), tuple(args))
+    drugs = [r['name'] for r in q("""SELECT DISTINCT m.name FROM session_meds m
+                                     JOIN sessions s ON s.id=m.session_id
+                                     WHERE TRIM(COALESCE(m.name,'')) <> '' ORDER BY m.name""")]
+    return {'rows': rows, 'drugs': drugs, 'frm': frm, 'to': to, 'drug': drug,
+            'n': len(rows), 'label': (('من %s إلى %s' % (frm, to)) if (frm or to) else 'كل الفترات')}
+
+
+@app.route('/reports/prescriptions')
+def presc_report():
+    if not g.get('user') or g.user['role'] not in ('manager', 'doctor'):
+        abort(403)
+    d = presc_report_data(request.args.get('from') or '', request.args.get('to') or '',
+                          request.args.get('drug') or '')
+    return render_template('report_prescriptions.html', active='الإيراد والتقارير', d=d)
+
+
+@app.route('/reports/prescriptions.xlsx')
+def presc_report_xlsx():
+    if not g.get('user') or g.user['role'] not in ('manager', 'doctor'):
+        abort(403)
+    d = presc_report_data(request.args.get('from') or '', request.args.get('to') or '',
+                          request.args.get('drug') or '')
+    if not report_xlsx.XLSX_OK:
+        flash('تصدير Excel مش متاح على الجهاز ده', 'err')
+        return redirect('/reports/prescriptions')
+    try:
+        from openpyxl import Workbook
+        wb = Workbook(); wb.remove(wb.active)
+        rows = [[r['date'] or '', r['pname'], r['pcode'] or '', r['sname'] or '', r['dname'] or '',
+                 r['meds'] or '', r['nmeds'] or 0] for r in d['rows']]
+        report_xlsx._sheet(wb, 'الروشتات',
+                           ['التاريخ', 'المريضة', 'ملف', 'الخدمة', 'الطبيبة', 'الأدوية', 'عدد الأدوية'],
+                           rows, [14, 28, 12, 24, 24, 60, 12])
+        data = report_xlsx._save(wb)
+    except Exception as e:
+        flash('ملف Excel مش متاح: %s' % type(e).__name__, 'err')
+        return redirect('/reports/prescriptions')
+    resp = make_response(data)
+    resp.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    resp.headers['Content-Disposition'] = 'attachment; filename="prescriptions.xlsx"'
+    return resp
+
+
+@app.route('/reports/prescriptions.pdf')
+def presc_report_pdf():
+    if not g.get('user') or g.user['role'] not in ('manager', 'doctor'):
+        abort(403)
+    if not pdf_ready():
+        flash(pdf_problem(), 'err')
+        return redirect('/reports/prescriptions')
+    d = presc_report_data(request.args.get('from') or '', request.args.get('to') or '',
+                          request.args.get('drug') or '')
+    b = report_pdf.build_presc_report(d, center_name=setting('center_name') or '', logo_path=report_logo())
+    return _pdf_resp(b, 'prescriptions.pdf')
+
 
 @app.route('/ratings/dashboard')
 def ratings_dashboard():
@@ -4156,7 +4286,7 @@ def settings_save():
     for k, v in request.form.items():
         if k.startswith('s_'):
             ex("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (k[2:], v))
-    # أول رقم في قائمة التليفونات بيتخزن كمان في center_phone (رسائل المريضات وبيانات الفوتر بتقرأه)
+    # أول رقم في قائمة التليفونات بيتخزن أيضًا في center_phone (رسائل المريضات وبيانات الفوتر بتقرأه)
     if 's_center_phones' in request.form:
         first = [x.strip() for x in (request.form.get('s_center_phones') or '').replace('·', ',').replace('\n', ',').split(',') if x.strip()]
         if first:
@@ -4320,10 +4450,10 @@ def service_save(sid):
             _tid = None
         ex("UPDATE services SET presc_tpl_id=? WHERE id=?", (_tid, sid))
     ex("""UPDATE services SET name=?, category=?, minutes=?, price=?, next_days=?, prep=?, aftercare=?,
-              department_id=COALESCE(?, department_id) WHERE id=?""",
+              consent=?, department_id=COALESCE(?, department_id) WHERE id=?""",
        ((_f.get('name') or '').strip() or 'خدمة', _dep_name or _f.get('category') or 'ليزر',
         int(fnum(_f.get('minutes'), 30)), fnum(_f.get('price'), 0), _nd, _x['prep'], _x['aftercare'],
-        _dep, sid))
+        _x.get('consent') or '', _dep, sid))
     if _f.get('c_id'):
         _svc_items_apply(sid, _f)
     if _f.get('active') is not None:
@@ -4410,7 +4540,7 @@ def appointment_room(aid):
             nxt = room_free_start(rid, a['date'], a['time'], a['smin'], exclude_appt=aid)
             flash('مش ممكن: «%s» مشغولة من %s لـ %s (حالة تانية في نفس الوقت). %s'
                   % (rn, DB.t12(hit['from']), DB.t12(hit['to']),
-                     ('أقرب وقت فاضي %s.' % DB.t12(nxt)) if nxt else 'مفيش وقت فاضي في القاعة دي اليوم.'), 'err')
+                     ('أقرب وقت فاضي %s.' % DB.t12(nxt)) if nxt else 'لا يوجد وقت فاضي في القاعة دي اليوم.'), 'err')
             return redirect(request.form.get('next') or '/appointments')
     ex("UPDATE appointments SET room_id=? WHERE id=?", (rid, aid))
     flash('تم تغيير غرفة الموعد', 'ok')
@@ -4787,7 +4917,8 @@ def _svc_extra(f):
         except Exception:
             nd = None
     return {'prep': (f.get('prep') or '').strip(), 'next_days': nd,
-            'aftercare': (f.get('aftercare') or '').strip()}
+            'aftercare': (f.get('aftercare') or '').strip(),
+            'consent': (f.get('consent') or '').strip()}
 
 
 @app.route('/services/new', methods=['POST'])
@@ -4803,7 +4934,7 @@ def service_new():
         _dr = q("SELECT name FROM departments WHERE id=?", (dep,), one=True)
         dep_name = _dr['name'] if _dr else ''
     _x = _svc_extra(f)
-    nid = ex("""INSERT INTO services(name,category,minutes,price,active,department_id,prep,next_days,aftercare)
+    nid = ex("""INSERT INTO services(name,category,minutes,price,active,department_id,prep,next_days,aftercare,consent)
                  VALUES(?,?,?,?,1,?,?,?,?)""",
              (name, dep_name or (f.get('category') or 'ليزر'), int(fnum(f.get('minutes'), 30)),
               fnum(f.get('price'), 0), dep, _x['prep'], _x['next_days'], _x['aftercare']))
@@ -4998,7 +5129,7 @@ def late_arrival_scan():
             continue
         ex("""INSERT INTO alerts(ts,kind,severity,title,body,seen,ref) VALUES(?,?,?,?,?,0,?)""",
            (_now(), 'late_arrival', 'mid', 'لم تصل: %s' % a['pname'],
-            'الموعد كان %s — عدّى %d دقيقة ومفيش تسجيل وصول (%s).' % (DB.t12(a['time']), mins, a['sname'] or ''),
+            'الموعد كان %s — عدّى %d دقيقة ولا يوجد تسجيل وصول (%s).' % (DB.t12(a['time']), mins, a['sname'] or ''),
             str(a['id'])))
 
 
@@ -5855,7 +5986,7 @@ def user_save(uid):
     me = (g.get('user') or {})
     _role = f.get('role') or u['role']
     _active = 1 if f.get('active') else 0
-    # حماية من قفل النظام: مفيش حد يشيل دور المدير عن نفسه أو يوقف حسابه
+    # حماية من قفل النظام: لا يمكن لأحد أن يزيل دور المدير عن نفسه أو يوقف حسابه
     if me.get('id') == uid and me.get('role') == 'manager' and (_role != 'manager' or not _active):
         flash('مش ممكن تشيل صلاحية المدير عن نفسك أو توقف حسابك — خلّي مدير تاني يعملها', 'err')
         return redirect(back)
@@ -6412,11 +6543,17 @@ def patient_file(pid):
     photo_pairs = sorted([v for v in _pairs.values() if v['before'] or v['after']],
                          key=lambda x: -(x['sid'] or 0))
     consents = q("SELECT * FROM consents WHERE patient_id=? ORDER BY id DESC", (pid,))
+    presc_rows = q("""SELECT s.id, s.date, s.time, s.presc_no, sv.name sname,
+                            (SELECT COUNT(*) FROM session_meds m WHERE m.session_id=s.id) nmeds
+                     FROM sessions s JOIN services sv ON sv.id=s.service_id
+                     WHERE s.patient_id=?
+                       AND EXISTS (SELECT 1 FROM session_meds m WHERE m.session_id=s.id)
+                     ORDER BY s.date DESC, s.id DESC""", (pid,))
     notes = q("SELECT * FROM patient_notes WHERE patient_id=? ORDER BY id DESC LIMIT 40", (pid,))
     rt = q("SELECT COUNT(*) n, COALESCE(AVG((r_session+r_staff+r_place+r_treatment)/4.0),0) v FROM ratings WHERE patient_id=?",
            (pid,), one=True)
     return render_template('patient_file.html', active='المريضات', p=p, sessions=sessions, pkgs=pkgs,
-                           appts=appts, photos=photos, consents=consents, login=login_info(p),
+                           appts=appts, photos=photos, consents=consents, presc_rows=presc_rows, login=login_info(p),
                            notes=notes, rating_n=rt['n'] or 0, rating_v=round(float(rt['v'] or 0), 1),
                            photo_pairs=photo_pairs,
                            presc_wa={r['id']: presc_wa_link(r['id'], p['phone'], p['name']) for r in sessions[:14]},
@@ -6597,7 +6734,7 @@ def patient_booking():
                 pass
             email_patient(pid, 'استلام حجز — %s' % setting('center_name'), _body, 'email_confirm',
                           str(aid), _atts)
-            # الرسالة جاهزة للواتساب كمان (من سجل الرسائل)
+            # الرسالة جاهزة للواتساب أيضًا (من سجل الرسائل)
             try:
                 ex("""INSERT INTO msg_log(ts,patient_id,kind,phone,status,body,ref,channel)
                         VALUES(?,?,?,?,?,?,?,'wa')""",
@@ -6687,7 +6824,41 @@ def appointments():
     if st not in [k for k, _ in APPT_STATUSES]:
         st = ''
     rows = filter_status(rows, st)
+    # ---- عرض الأسبوع (تقويم أسبوعي) — نفس البيانات، من غير أي جدول جديد ----
+    _wk = (request.args.get('wk') or '').strip()
+    week_mode = bool(_wk) and tab == 'today'
+    try:
+        _d0 = datetime.date.fromisoformat(_wk) if _wk else DB.today()
+    except Exception:
+        _d0 = DB.today()
+    _d0 = _d0 - datetime.timedelta(days=(_d0.weekday() + 2) % 7)   # بداية الأسبوع = السبت
+    _d1 = _d0 + datetime.timedelta(days=6)
+    if week_mode:
+        rows = appt_rows("a.date BETWEEN ? AND ?", (DB.iso(_d0), DB.iso(_d1)))
+        _all = rows
+        counts = {}
+        for k in ('booked', 'arrived', 'in_session', 'cancelled', 'done'):
+            counts[k] = len([r for r in rows if r['status'] == k])
+        rows = filter_status(rows, st)
+    week_days = []
+    try:
+        _wc = {r['date']: r['c'] for r in q(
+            "SELECT date, COUNT(*) c FROM appointments WHERE date BETWEEN ? AND ? GROUP BY date",
+            (DB.iso(_d0), DB.iso(_d1)))}
+    except Exception:
+        _wc = {}
+    for _i in range(7):
+        _dd = _d0 + datetime.timedelta(days=_i)
+        week_days.append({'iso': DB.iso(_dd), 'label': DB.day_ar(_dd),
+                          'dmy': (DB.day_ar(_dd).split(' ', 1)[1] if ' ' in DB.day_ar(_dd) else DB.day_ar(_dd)),
+                          'short': ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'][_i],
+                          'n': _wc.get(DB.iso(_dd), 0)})
+    _wk = DB.iso(_d0)
     return render_template('appointments.html', active='المواعيد', rows=rows, tab=tab, counts=counts,
+                           week_mode=week_mode, week_days=week_days, wk=_wk,
+                           wk_prev=DB.iso(_d0 - datetime.timedelta(days=7)),
+                           wk_next=DB.iso(_d0 + datetime.timedelta(days=7)),
+                           wk_today=DB.iso(DB.today()),
                            att_rows=_att, st=st, st_counts=status_counts(_all), st_list=APPT_STATUSES,
                            total_n=len(_all),
                            unc_n=unc_n, reasons=CANCEL_REASONS, confirm_h=confirm_hours(),
@@ -6892,7 +7063,7 @@ def session_close(aid):
     price = fnum(f.get('price'), a['price'] or 0)
     disc = fnum(f.get('discount'), 0)
     if price < 0 or disc < 0 or disc > price:
-        flash('السعر أو الخصم مش مظبوط — الخصم لازم يكون أقل من السعر ومفيش أرقام سالبة', 'err')
+        flash('السعر أو الخصم مش مظبوط — الخصم لازم يكون أقل من السعر وبدون أرقام سالبة', 'err')
         return redirect('/sessions/%d' % aid)
     _role = (g.get('user') or {}).get('role')
     if _role == 'doctor':
@@ -7165,7 +7336,7 @@ def session_photo_add(sid):
 
 @app.route('/lapsed')
 def lapsed_patients():
-    """مرضى منقطعين: عدّى عليهم ضعف مدة الجلسة بتاعتهم من غير ما يحجزوا تاني."""
+    """مرضى منقطعين: عدّى عليهم ضعف مدة الجلسة الخاص بـتهم من غير ما يحجزوا تاني."""
     try:
         factor = float(fnum(setting('lapsed_factor'), 2) or 2)
     except Exception:
@@ -7744,7 +7915,7 @@ def appt_excuse_transfer():
     if ok:
         flash('اتنقل %d موعد وبعتنا رسالة للمريضات بالتغيير' % ok, 'ok')
     if skipped:
-        flash('مش اتنقل: %s (مفيش موعد فاضي أو الموعد مقفول)' % '، '.join(skipped), 'err')
+        flash('مش اتنقل: %s (لا يوجد موعد فاضي أو الموعد مقفول)' % '، '.join(skipped), 'err')
     return redirect(next_url)
 
 
@@ -7793,7 +7964,7 @@ def _session_close_mail(sid):
     to = (setting('close_email') or setting('alert_emails') or setting('smtp_user') or '').strip()
     if not to:
         ex("UPDATE sessions SET close_mail=? WHERE id=?", ('skipped:no-address', sid))
-        return 'skipped', 'مفيش إيميل للمدير'
+        return 'skipped', 'لا يوجد بريد إلكتروني للمدير'
     d = presc_data(sid)
     if not d:
         return 'skipped', 'الجلسة مش موجودة'
@@ -7957,7 +8128,7 @@ def session_record():
                (datetime.datetime.now().isoformat(timespec='minutes'), 'صرف', c['id'], -qty, 'جلسة طبيبة'))
         _before = (f.get('beforecare') or '').strip()
         _after = (f.get('aftercare') or '').strip()
-        # تعبئة أوتوماتيك من قوالب الخدمة لو الطبيبة ما كتبتش حاجة
+        # تعبئة أوتوماتيك من قوالب الخدمة لو الطبيبة ما كتبتش شيء
         if not _before and (svc['prep'] or '').strip():
             _before = svc['prep'].strip()
         if not _after and (svc['aftercare'] or '').strip():
@@ -8133,7 +8304,7 @@ def patient_send_card(pid):
     if not p:
         abort(404)
     data, link = patient_card_bytes(p)
-    body = ('أهلاً %s،\n\nدي بيانات الدخول بتاعتك على نظام %s:\n'
+    body = ('أهلاً %s،\n\nدي بيانات الدخول الخاص بـتك على نظام %s:\n'
             'اسم المستخدم: %s\nكلمة المرور: %s\nاللينك: %s\n\nالكارت مرفق مع الرسالة.\n'
             % (p['name'], setting('center_name'), p['username'] or '', card_password(p) or '••••••', link))
     email_patient(pid, 'كارت المريضة وبيانات الدخول — %s' % setting('center_name'), body, 'email_card',
@@ -8142,7 +8313,7 @@ def patient_send_card(pid):
     return redirect('/patients/%d/card' % pid)
 
 def offer_calc(o):
-    """سعر الخدمة قبل خصم العرض وبعده — None لو العرض مش مربوط بخدمة أو مفيش نسبة."""
+    """سعر الخدمة قبل خصم العرض وبعده — None لو العرض مش مربوط بخدمة أو لا يوجد نسبة."""
     try:
         before = float(o['sprice'] or 0)
     except Exception:
@@ -9111,7 +9282,7 @@ def session_meds_copy(sid):
                     ORDER BY id DESC LIMIT 1""", ((s0['patient_id'] if s0 else 0), sid, sid), one=True)
         src = prev['id'] if prev else None
     if not src:
-        flash('مفيش جلسة سابقة للمريضة دي فيها روشتة', 'err')
+        flash('لا يوجد جلسة سابقة للمريضة دي فيها روشتة', 'err')
         return redirect('/sessions/%d/report' % sid)
     rows = session_meds(src)
     if not rows:
@@ -9332,7 +9503,7 @@ def session_next_book(sid):
     elif slots:
         tt = slots[0]
     else:
-        flash('مفيش مواعيد فاضية عند الطبيبة في اليوم ده — اختاري يوم تاني', 'err')
+        flash('لا توجد مواعيد فاضية عند الطبيبة في اليوم ده — اختاري يوم تاني', 'err')
         return redirect('/sessions/%d/report' % sid)
     _svc = q("SELECT * FROM services WHERE id=?", (s['service_id'],), one=True)
     _pat = q("SELECT * FROM patients WHERE id=?", (s['patient_id'],), one=True)
@@ -9467,7 +9638,7 @@ def sessions_to_send():
 
 @app.route('/sessions/<int:sid>/sent', methods=['POST'])
 def session_mark_sent(sid):
-    """تم إرسال حاجة من الجلسة للمريضة (روشتة / قبل / بعد) — بنسجل مين وامتى."""
+    """تم إرسال شيء من الجلسة للمريضة (روشتة / قبل / بعد) — بنسجل مين وامتى."""
     role = (g.get('user') or {}).get('role')
     if role not in ('manager', 'secretary'):
         flash('التأكيد ده للسكرتيرة أو المدير.', 'err')
@@ -9529,16 +9700,16 @@ def session_report_save(sid):
         ex("UPDATE sessions SET source=?, source_doctor=?, ref_doctor_id=? WHERE id=?",
            (_src, _sdoc, _refid2, sid))
     if request.form.get('next_visit_at') is None:
-        ex("UPDATE sessions SET notes=?, report=?, aftercare=?, treatment=? WHERE id=?",
+        ex("UPDATE sessions SET notes=?, report=?, aftercare=?, treatment=?, consent=? WHERE id=?",
            (request.form.get('notes', ''), request.form.get('report', ''), request.form.get('aftercare', ''),
-            _tr, sid))
+            _tr, (request.form.get('consent') or '').strip(), sid))
     else:
         _nv = (request.form.get('next_visit_at') or '').strip()
         if _nv and not _iso_ok(_nv):
             _nv = ''
-        ex("UPDATE sessions SET notes=?, report=?, aftercare=?, treatment=?, next_visit_at=? WHERE id=?",
+        ex("UPDATE sessions SET notes=?, report=?, aftercare=?, treatment=?, next_visit_at=?, consent=? WHERE id=?",
            (request.form.get('notes', ''), request.form.get('report', ''), request.form.get('aftercare', ''),
-            _tr, _nv or None, sid))
+            _tr, _nv or None, (request.form.get('consent') or '').strip(), sid))
     # ---- تعليمات الخدمة: تتسجل مع الجلسة لو الطبيبة ماكتبتش تعليمات بنفسها ----
     try:
         _sr0 = q("SELECT * FROM sessions WHERE id=?", (sid,), one=True)
@@ -9603,7 +9774,7 @@ WA_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" ar
 def wa_icon(phone, name=''):
     """أيقونة واتساب جانب اسم المريضة — رسالة جاهزة على رقم موبايلها.
 
-    بتختفي لو مفيش موبايل، ولو اللي فاتح دكتور (الدكتور مالوش أرقام مرضى).
+    بتختفي لو لا يوجد موبايل، ولو اللي فاتح دكتور (الدكتور مالوش أرقام مرضى).
     """
     u = g.get('user') or {}
     if u.get('role') == 'doctor':
@@ -9747,7 +9918,7 @@ def doctor_hours_rows(doctor_id):
 
 def doctor_day_periods(doctor_id, day):
     """فترات عمل الطبيب في يوم معين.
-    None = مفيش إعداد أيام لسه (نرجع للمواعيد القديمة)، [] = اليوم مقفول."""
+    None = لا يوجد إعداد أيام لسه (نرجع للمواعيد القديمة)، [] = اليوم مقفول."""
     rows = doctor_hours_rows(doctor_id)
     if not rows:
         return None
@@ -10334,13 +10505,13 @@ def daily_report_text(d):
         for r in d['logins']:
             L.append('  %s — %s (%s)' % (r['ts'][11:16], r['user_name'], r['role']))
     else:
-        L.append('  مفيش تسجيل دخول مسجل')
+        L.append('  لا يوجد تسجيل دخول مسجل')
     L.append('')
     L.append('== الجلسات لكل طبيب ==')
     for r in d['per_doc']:
         L.append('  %s: %d جلسة — %s %s' % (r['dname'], r['n'], DB.fmt(r['gross']), cur))
     if not d['per_doc']:
-        L.append('  مفيش جلسات')
+        L.append('  لا يوجد جلسات')
     L.append('')
     L.append('== الجلسات لكل خدمة ==')
     for r in d['per_svc']:
@@ -10350,7 +10521,7 @@ def daily_report_text(d):
     for r in d['cons_used']:
         L.append('  %s: %s %s — تكلفة %s %s' % (r['name'], DB.fmt(r['qty']), r['unit'], DB.fmt(r['cost']), cur))
     if not d['cons_used']:
-        L.append('  مفيش صرف')
+        L.append('  لا يوجد صرف')
     L.append('')
     L.append('== مستحقات الأطباء ==')
     for r in d['dues_day']:
@@ -10373,7 +10544,7 @@ def daily_report_text(d):
     if d['tmr_rows'] and not d['tmr_unconf']:
         L.append('  كل مواعيد بكرة مؤكدة')
     if not d['tmr_rows']:
-        L.append('  مفيش مواعيد بكرة')
+        L.append('  لا توجد مواعيد بكرة')
     L.append('')
     L.append('== تقييمات اليوم (%d) ==' % len(d['ratings']))
     if d['ratings']:
@@ -10383,7 +10554,7 @@ def daily_report_text(d):
                      (r['pname'], r['r_session'], r['r_staff'], r['r_place'], r['r_treatment'],
                       ('\n    ملاحظة: ' + r['note']) if r['note'] else ''))
     else:
-        L.append('  مفيش تقييمات')
+        L.append('  لا يوجد تقييمات')
     L.append('')
     L.append('— رسالة تلقائية من نظام %s' % setting('center_name'))
     return '\n'.join(L)
@@ -10393,7 +10564,7 @@ def send_daily_report(manual=False):
     d = daily_report_data()
     to = setting('report_email') or setting('smtp_user')
     if not to or not to.strip():
-        return 'skipped', 'مفيش إيميل للتقرير'
+        return 'skipped', 'لا يوجد بريد إلكتروني للتقرير'
     cn = DB.connect()
     atts, att_note = report_attachments(d)
     html, inline = None, None
@@ -10587,7 +10758,7 @@ def send_monthly_report(month=None, manual=False):
     d = monthly_report_data(month)
     to = setting('report_email') or setting('smtp_user')
     if not to or not to.strip():
-        return 'skipped', 'مفيش إيميل للتقرير'
+        return 'skipped', 'لا يوجد بريد إلكتروني للتقرير'
     atts, note = report_attachments_monthly(d)
     cn = DB.connect()
     status, detail = mailer.send(cn, to, 'التقرير الشهري — %s (%s)' % (setting('center_name'), d['label']),
@@ -10739,7 +10910,7 @@ def session_aftercare_pdf(aid):
 
 
 def presc_wa_link(sid, phone, pname=''):
-    """لينك واتساب برسالة جاهزة للروشتة (مفيش إرسال تلقائي — الموظف بيبعت)."""
+    """لينك واتساب برسالة جاهزة للروشتة (بدون إرسال تلقائي — الموظف هو من يرسل)."""
     try:
         _s = q("SELECT p.token ptoken FROM sessions s JOIN patients p ON p.id=s.patient_id WHERE s.id=?",
                (sid,), one=True)
@@ -10783,9 +10954,14 @@ def _presc_notes_for(s):
     return notes
 
 
+CONSENT_DEFAULT = ('أقر أنا الموقعة أدناه بأنني تلقيت شرحًا واضحًا لطبيعة الجلسة ونتائجها المتوقعة، '
+                   'وأنني أفهم التعليمات المذكورة في هذه الروشتة وألتزم بتطبيقها، ووافقت على إجراء الجلسة '
+                   'بمحض إرادتي، مع علمي بضرورة المتابعة في المواعيد المحددة.')
+
+
 def presc_data(sid, lang='ar'):
     """بيانات الروشتة (نفس الشكل للـPDF وللصورة ولسناب شوت)."""
-    s = q("""SELECT s.*, sv.name sname, d.name dname, p.name pname, p.code pcode, p.token ptoken
+    s = q("""SELECT s.*, sv.name sname, sv.consent sconsent, d.name dname, p.name pname, p.code pcode, p.token ptoken
              FROM sessions s JOIN services sv ON sv.id=s.service_id
              JOIN doctors d ON d.id=s.doctor_id JOIN patients p ON p.id=s.patient_id
              WHERE s.id=?""", (sid,), one=True)
@@ -10805,7 +10981,9 @@ def presc_data(sid, lang='ar'):
             'lang': lang,
             'next_label': ('%s · %s' % (DB.day_ar(nxt['date']), DB.t12(nxt['time']))) if nxt
                           else (DB.day_ar(s['next_visit_at']) if s['next_visit_at'] else ''),
-            'link': '%s/p/%s/care/%d' % (public_base(), s['ptoken'] or '', sid)}
+            'link': '%s/p/%s/care/%d' % (public_base(), s['ptoken'] or '', sid),
+            'rating_url': '%s/patient/rate/%d?t=%s' % (public_base(), sid, s['ptoken'] or ''),
+            'consent': ((s['consent'] or '').strip() or (s['sconsent'] or '').strip() or CONSENT_DEFAULT)}
 
 
 def _presc_pdf(sid, lang='ar', size=None, copies=None):
@@ -10820,10 +10998,13 @@ def _presc_pdf(sid, lang='ar', size=None, copies=None):
         _copies = 1
     if _copies not in (1, 2):
         _copies = 1
+    _foot = '  ·  '.join([x for x in [setting('center_address'),
+                                      setting('center_phones') or setting('center_phone')] if x])
+    _rate = d.get('rating_url') or ''
     return report_pdf.build_prescription_b(
         d, center_name=setting('center_name'), logo_path=report_logo(), lang=lang,
-        qr_path=presc_qr_path(d['link']), sign_path=setting('presc_sign') or None,
-        size=_size, copies=_copies), d
+        qr_path=presc_qr_path(_rate or d['link']), sign_path=setting('presc_sign') or None,
+        size=_size, copies=_copies, footer_line=_foot, rate_line=('لتقييم الخدمة: %s' % _rate) if _rate else ''), d
 
 
 def presc_snapshot(sid, pdf_bytes, data):
@@ -11060,7 +11241,7 @@ def daily_email_html(d, cids):
         '<tr><td style="padding:4px 8px;border-bottom:1px solid #EEE3DD">%s</td>'
         '<td style="padding:4px 8px;border-bottom:1px solid #EEE3DD">%s %s · حد %s</td></tr>'
         % (c['name'], DB.fmt(c['qty']), c['unit'] or '', DB.fmt(c['min_qty'])) for c in _sa) or \
-        '<tr><td colspan="2" style="padding:6px 8px;color:#888">مفيش أصناف تحت حد التنبيه</td></tr>'
+        '<tr><td colspan="2" style="padding:6px 8px;color:#888">لا توجد أصناف تحت حد التنبيه</td></tr>'
     rows = ''.join(
         '<tr><td style="padding:4px 8px;border-bottom:1px solid #EEE3DD">%s</td>'
         '<td style="padding:4px 8px;border-bottom:1px solid #EEE3DD">%s</td></tr>' % (k, v)
@@ -12005,7 +12186,7 @@ def month_cmp():
 
 # ==================== الصفحة التعريفية (Landing) ====================
 # مسار عام: /landing (وبديل قصير /p/<slug>) — بيشتغل على أي هوست من غير أي إعداد.
-# القالب الأساسي + تواريخ المناسبات بتتقرأ من جدول settings (مفيش أعمدة جديدة).
+# القالب الأساسي + تواريخ المناسبات بتتقرأ من جدول settings (لا يوجد أعمدة جديدة).
 
 LANDING_SEASON_ICONS = {
     'newyear': '<svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg>',
@@ -12039,7 +12220,7 @@ LANDING_SEASONS = {
 
 LANDING_REVIEWS = [
     dict(name='نورهان م.', stars=5, text='أول مرة أحس إن في عيادة بتحترم وقتك. الجلسة كانت مريحة والنتيجة باينة من أول مرة.'),
-    dict(name='سارة ع.', stars=5, text='الدكتورة شرحت كل حاجة قبل الجلسة، والمتابعة بعدها كانت أحسن من المتوقع.'),
+    dict(name='سارة ع.', stars=5, text='الدكتورة شرحت كل شيء قبل الجلسة، والمتابعة بعدها كانت أحسن من المتوقع.'),
     dict(name='منى ح.', stars=4, text='المكان نضيف والاستقبال محترم. حجزت أونلاين ووصلني تأكيد في نفس اليوم.'),
 ]
 
