@@ -204,7 +204,7 @@ def sidebar(active, user, brand, centers=1, brand_en='Candles Clinics'):
       '<div class="ava">%s</div><div><div style="font-size:11px;font-weight:600">%s</div><div style="font-size:9px;color:var(--muted)">%s</div></div>'
       '</div></aside>'
       % (' has-img' if 'brandmark' in str(LOGO) else '', LOGO, _esc(brand), _esc(brand_en), chev, nav,
-         _esc(user['ini']), _esc(user['name']), _esc(user['role_ar'])))
+         ic('users', 15), _esc(user['name']), _esc(user['role_ar'])))
 
 def topbar(title, date_ar, name, alerts=0):
     """هيدر الصفحة: العنوان والتاريخ في ناحية، وكل الأيقونات في صف واحد في الناحية التانية."""

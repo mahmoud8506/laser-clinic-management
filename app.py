@@ -126,6 +126,29 @@ def centers_count():
 
 # ---------------- auth ----------------
 @app.before_request
+def _landing_images():
+    """صور اللاندنج: بنقدم WebP لو المتصفح بيقبلها + كاش طويل، على نفس المسار .jpg."""
+    p = request.path or ''
+    if not p.startswith('/static/landing/') or not p.lower().endswith(('.jpg', '.jpeg', '.png')):
+        return
+    name = p[len('/static/landing/'):]
+    if not name or '/' in name or '..' in name:
+        return
+    folder = os.path.join(app.static_folder, 'landing')
+    if 'image/webp' in (request.headers.get('Accept') or ''):
+        wname = os.path.splitext(name)[0] + '.webp'
+        wdir = os.path.join(folder, 'opt')
+        if os.path.exists(os.path.join(wdir, wname)):
+            resp = send_from_directory(wdir, wname, mimetype='image/webp', max_age=604800)
+            resp.headers['Vary'] = 'Accept'
+            return resp
+    if os.path.exists(os.path.join(folder, name)):
+        resp = send_from_directory(folder, name, max_age=604800)
+        resp.headers['Vary'] = 'Accept'
+        return resp
+
+
+@app.before_request
 def _recurring_once():
     global _RECUR_DONE
     if _RECUR_DONE:
@@ -152,10 +175,10 @@ def load_user():
     if uid:
         u = q("SELECT * FROM users WHERE id=? AND active=1", (uid,), one=True)
         if u:
-            g.user = {'id': u['id'], 'name': u['name'], 'role': u['role'],
+            g.user = {'id': u['id'], 'name': fname(u['name']), 'role': u['role'],
                       'username': u['username'], 'doctor_id': u['doctor_id'],
                       'role_ar': ROLE_AR.get(u['role'], u['role']),
-                      'ini': DB.initials(u['name'])}
+                      'ini': DB.initials(fname(u['name']))}
 
 def role_required(*roles):
     def deco(fn):
@@ -212,7 +235,7 @@ ROLE_DEFAULTS = {
     'doctor': {
         'patients': _p(can_view=1),
         'appointments': _p(can_view=1),
-        'sessions': _p(can_view=1, can_edit=1),
+        'sessions': _p(can_view=1, can_add=1, can_edit=1),
         'doctors': _p(can_view=1),
     },
 }
@@ -309,8 +332,7 @@ _ep('appointments', 'add', 'quick_booking', 'patient_booking', 'appt_confirm')
 _ep('appointments', 'edit', 'appt_status', 'appointment_room', 'appt_reassign', 'appt_move', 'day_close')
 _ep('sessions', 'view', 'queue', 'session_screen', 'session_report', 'my_sessions', 'doctor_dashboard',
     'session_invoice_pdf', 'session_aftercare_pdf', 'session_prescription_pdf', 'session_prescription_png',
-    'session_report_pdf',
-    'session_record')
+    'session_report_pdf', 'session_record')
 _ep('sessions', 'add', 'session_close', 'session_report_save')
 _ep('sessions', 'edit', 'session_report_save', 'queue_reorder')
 _ep('services', 'view', 'services_view', 'service_items_page', 'service_history')
@@ -706,10 +728,10 @@ def _check_perms():
         if _du:
             _row = q("SELECT * FROM users WHERE id=? AND active=1", (_du,), one=True)
             if _row:
-                g.user = {'id': _row['id'], 'name': _row['name'], 'role': _row['role'],
+                g.user = {'id': _row['id'], 'name': fname(_row['name']), 'role': _row['role'],
                           'username': _row['username'], 'doctor_id': _row['doctor_id'],
                           'role_ar': ROLE_AR.get(_row['role'], _row['role']),
-                          'ini': DB.initials(_row['name'])}
+                          'ini': DB.initials(fname(_row['name']))}
                 u = g.user
     if not u:
         if ep in PUBLIC_ENDPOINTS:
@@ -738,7 +760,30 @@ MSG_KIND_AR = {'confirm': 'تأكيد حجز', 'reminder': 'تذكير بالم�
                'move': 'نقل موعد', 'season': 'عرض مناسبة', 'rate': 'طلب تقييم'}
 
 
-@app.template_global()
+_NAME_ABBR = re.compile(r'^\s*(?:(?:[أا]\s*\.\s*)?د\s*\.\s*|م\s*\.\s*|أ\s*\.\s*|ا\s*\.\s*)')
+
+
+_ABBR_ANY = re.compile(r'(?<![\w\u0621-\u064A])(?:(?:[أا]\s*\.\s*)?د\s*\.\s*|م\s*\.\s*|أ\s*\.\s*)')
+
+
+@app.template_filter('denabbr')
+def denabbr(text):
+    """بيشيل الاختصارات (م. / أ. / د.) من نص جاهز زي عناوين التنبيهات."""
+    return _ABBR_ANY.sub('', str(text or '')).strip()
+
+
+def fname(name):
+    """اسم المستخدم كامل من غير اختصارات (م. / أ. / د.) — بنشيل اللقب المختصر بس."""
+    raw = str(name or '')
+    s = ' '.join(raw.split())
+    for _ in range(3):
+        t = _NAME_ABBR.sub('', s)
+        if t == s:
+            break
+        s = t
+    return s.strip() or raw
+
+
 def role_ar(x):
     """اسم الدور بالعربي — أي مفتاح إنجليزي بيتحوّل، وأي حاجة تانية بتفضل زي ما هي."""
     return ROLE_AR.get(x or '', x or '')
@@ -1251,7 +1296,7 @@ def month_bounds(d=None):
     return DB.iso(start), DB.iso(nxt)
 
 APPT_STATUSES = [('booked', 'محجوز'), ('arrived', 'وصلت'), ('in_session', 'في الجلسة'),
-                 ('done', 'خلصت'), ('no_show', 'لم تحضر'), ('cancelled', 'ملغي')]
+                 ('done', 'تمت'), ('no_show', 'لم تحضر'), ('cancelled', 'ملغي')]
 
 
 def status_counts(rows):
@@ -2289,7 +2334,7 @@ def inject():
         ui.ALLOWED_MODULES = None
     return dict(ic=ui.ic, LOGO=mark, badge=ui.badge, statusbar=ui.statusbar,
                 phone_header=ui.phone_header, tabbar=ui.tabbar, sidebar=ui.sidebar, topbar=ui.topbar,
-                fmt=DB.fmt, t12=DB.t12, day_ar=DB.day_ar, user=g.get('user'),
+                fmt=DB.fmt, t12=DB.t12, day_ar=DB.day_ar, user=g.get('user'), fname=fname,
                 brand=(center()['name'] if center() else None) or setting('center_name'),
                 brand_en=setting('center_en'),
                 today_ar=DB.day_ar(DB.today()), n_centers=centers_count(),
@@ -6649,7 +6694,7 @@ def appointments():
                            rooms_list=q("SELECT id,name FROM rooms WHERE status='نشط' ORDER BY id"),
                            docs_all=q("SELECT id, name FROM doctors WHERE active=1 ORDER BY name"),
                            today_iso=DB.iso(DB.today()),
-                           statuses=[('booked', 'محجوز'), ('arrived', 'وصلت'), ('in_session', 'في الجلسة'), ('done', 'خلصت'), ('cancelled', 'ملغي')])
+                           statuses=[('booked', 'محجوز'), ('arrived', 'وصلت'), ('in_session', 'في الجلسة'), ('done', 'تمت'), ('cancelled', 'ملغي')])
 
 @app.route('/appointments/<int:aid>/status', methods=['POST'])
 def appt_status(aid):
@@ -6802,7 +6847,13 @@ def upcoming():
 
 @app.route('/sessions/<int:aid>')
 def session_screen(aid):
-    a = appt_rows("a.id=?", (aid,), order='a.id')[0]
+    _rows = appt_rows("a.id=?", (aid,), order='a.id')
+    if not _rows:
+        # الرقم ده ممكن يكون رقم جلسة اتسجلت مباشرة (من غير موعد) — نوديها لصفحة الجلسة
+        if q("SELECT id FROM sessions WHERE id=?", (aid,), one=True):
+            return redirect('/sessions/%d/report' % aid)
+        abort(404)
+    a = _rows[0]
     is_mgr = (g.get('user') or {}).get('role') == 'manager'
     if is_mgr:
         items = q("""SELECT c.name, c.unit, c.unit_cost, COALESCE(c.consumer_price,0) cp, c.qty stock, si.qty use_qty
@@ -6833,6 +6884,9 @@ def session_screen(aid):
 
 @app.route('/sessions/<int:aid>/close', methods=['POST'])
 def session_close(aid):
+    guard = _session_editor_only('/sessions/%d' % aid)
+    if guard:
+        return guard
     f = request.form
     a = q("SELECT * FROM appointments WHERE id=?", (aid,), one=True)
     price = fnum(f.get('price'), a['price'] or 0)
@@ -7720,9 +7774,163 @@ def doctor_dashboard():
 def self_file():
     return redirect('/doctors/%d' % doctor_id())
 
+def _session_editor_only(where='/today'):
+    """الجلسة وتعديلاتها من عمل الطبيبة (أو المدير) — مش السكرتيرة."""
+    if (g.get('user') or {}).get('role') not in ('manager', 'doctor'):
+        flash('تعديل الجلسة من عمل الطبيبة بس — تقدر تشوفيها من صفحة الموعد.', 'err')
+        return redirect(where)
+    return None
+
+
+def _session_close_mail(sid):
+    """إيميل لمدير البرنامج عند إنهاء الجلسة — بتفاصيل الجلسة والروشتة مرفقة.
+
+    بيرجع (status, detail) زي mailer.send. لو اتبعت قبل كده مش بيتبعت تاني.
+    """
+    row = q("SELECT close_mail FROM sessions WHERE id=?", (sid,), one=True)
+    if row and (row['close_mail'] or '').startswith('sent'):
+        return 'sent', 'already'
+    to = (setting('close_email') or setting('alert_emails') or setting('smtp_user') or '').strip()
+    if not to:
+        ex("UPDATE sessions SET close_mail=? WHERE id=?", ('skipped:no-address', sid))
+        return 'skipped', 'مفيش إيميل للمدير'
+    d = presc_data(sid)
+    if not d:
+        return 'skipped', 'الجلسة مش موجودة'
+    srow = q("""SELECT s.*, sv.name sname FROM sessions s LEFT JOIN services sv ON sv.id=s.service_id
+                WHERE s.id=?""", (sid,), one=True)
+    items = q("SELECT name, qty, unit FROM session_items WHERE session_id=?", (sid,))
+    meds = d.get('meds') or []
+    money = []
+    try:
+        _price = float(srow['price'] or 0)
+        _disc = float(srow['discount'] or 0)
+        _extra = float((srow['items_charge'] if 'items_charge' in srow.keys() else 0) or 0)
+        _paid = float(session_paid(sid) or 0)
+        _total = round(_price - _disc + _extra, 2)
+        _due = round(_total - _paid, 2)
+        money = [('سعر الجلسة', _price), ('الخصم', _disc), ('إضافات', _extra),
+                 ('الإجمالي', _total), ('المدفوع', _paid), ('المتبقي', _due)]
+    except Exception:
+        money = []
+
+    lines = ['المريضة: %s — ملف %s' % (d['patient'], (srow['pcode'] if 'pcode' in srow.keys() else '') or ''),
+             'الخدمة: %s' % (srow['sname'] or ''),
+             'الطبيبة: %s' % d['doctor'],
+             'التاريخ: %s' % d['date_label'],
+             'الحالة: تم إنهاء الجلسة']
+    if items:
+        lines.append('')
+        lines.append('المستهلكات:')
+        for it in items:
+            lines.append('- %s: %s %s' % (it['name'], it['qty'], it['unit'] or ''))
+    if (srow['beforecare'] or '').strip():
+        lines += ['', 'تعليمات قبل الجلسة:', srow['beforecare'].strip()]
+    if (srow['aftercare'] or '').strip():
+        lines += ['', 'تعليمات بعد الجلسة:', srow['aftercare'].strip()]
+    if meds:
+        lines.append('')
+        lines.append('الروشتة:')
+        for m in meds:
+            lines.append('- %s — %s — %s — %s' % (m['name'], m['dose'], m['freq'], m['dur']))
+    if money:
+        lines += ['', 'الحسابات:'] + ['- %s: %s' % (k, DB.fmt(v)) for k, v in money]
+    body = '\n'.join(lines)
+
+    def esc(x):
+        return _esc(str(x or ''))
+
+    TH = ('padding:7px 9px;background:#F6EFE6;border:1px solid #E7D9C4;font-size:12px;'
+          'font-weight:700;color:#7C4356;text-align:right')
+    TD = 'padding:7px 9px;border:1px solid #E7D9C4;font-size:12px;text-align:right'
+    TBL = ('width:100%;max-width:600px;border-collapse:collapse;margin:0 0 14px;'
+           'background:#fff;direction:rtl')
+    HD = 'margin:14px 0 6px;font-size:13px;color:#7C4356'
+
+    html = ['<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;color:#3b2f2a;background:#FBF7F1;padding:12px">']
+    html.append('<h2 style="margin:0 0 12px;color:#7C4356;font-size:16px">إنهاء جلسة — %s</h2>' % esc(setting('center_name')))
+    html.append('<div style="%s">' % HD + 'تفاصيل الجلسة</div>')
+    html.append('<table style="%s"><tr><th style="%s">البند</th><th style="%s">التفاصيل</th></tr>' % (TBL, TH, TH))
+    for k, v in (('المريضة', d['patient']), ('رقم الملف', (srow['pcode'] if 'pcode' in srow.keys() else '') or '—'),
+                 ('الخدمة', srow['sname'] or '—'), ('الطبيبة', d['doctor']),
+                 ('التاريخ والوقت', d['date_label']), ('الحالة', 'تم إنهاء الجلسة')):
+        html.append('<tr><td style="%s;font-weight:700;width:34%%">%s</td><td style="%s">%s</td></tr>'
+                    % (TD, esc(k), TD, esc(v)))
+    html.append('</table>')
+    if items:
+        html.append('<div style="%s">المستهلكات المستخدمة</div>' % HD)
+        html.append('<table style="%s"><tr><th style="%s">الصنف</th><th style="%s">الكمية</th><th style="%s">الوحدة</th></tr>'
+                    % (TBL, TH, TH, TH))
+        for i in items:
+            html.append('<tr><td style="%s">%s</td><td style="%s">%s</td><td style="%s">%s</td></tr>'
+                        % (TD, esc(i['name']), TD, esc(i['qty']), TD, esc(i['unit'])))
+        html.append('</table>')
+    if (srow['beforecare'] or '').strip():
+        html.append('<div style="%s">تعليمات قبل الجلسة</div>' % HD)
+        html.append('<table style="%s"><tr><th style="%s">التعليمات</th></tr><tr><td style="%s;white-space:pre-line">%s</td></tr></table>'
+                    % (TBL, TH, TD, esc(srow['beforecare'])))
+    if (srow['aftercare'] or '').strip():
+        html.append('<div style="%s">تعليمات بعد الجلسة</div>' % HD)
+        html.append('<table style="%s"><tr><th style="%s">التعليمات</th></tr><tr><td style="%s;white-space:pre-line">%s</td></tr></table>'
+                    % (TBL, TH, TD, esc(srow['aftercare'])))
+    if meds:
+        html.append('<div style="%s">الروشتة</div>' % HD)
+        html.append('<table style="%s"><tr><th style="%s">الدواء</th><th style="%s">الجرعة</th><th style="%s">التكرار</th><th style="%s">المدة</th></tr>'
+                    % (TBL, TH, TH, TH, TH))
+        for m in meds:
+            html.append('<tr><td style="%s">%s</td><td style="%s">%s</td><td style="%s">%s</td><td style="%s">%s</td></tr>'
+                        % (TD, esc(m['name']), TD, esc(m['dose']), TD, esc(m['freq']), TD, esc(m['dur'])))
+        html.append('</table>')
+    # الحسابات — للمدير بس (الإيميل بيتبعت له، مش بيظهر للطبيبة في البرنامج)
+    if money:
+        html.append('<div style="%s">الحسابات</div>' % HD)
+        html.append('<table style="%s"><tr><th style="%s">البند</th><th style="%s">المبلغ</th></tr>' % (TBL, TH, TH))
+        for _k, _v in money:
+            html.append('<tr><td style="%s">%s</td><td style="%s">%s</td></tr>'
+                        % (TD, esc(_k), TD, esc('%s %s' % (DB.fmt(_v), setting('currency') or 'ج.م'))))
+        html.append('</table>')
+    html.append('</div>')
+    html = ''.join(html)
+
+    attachments = []
+    try:
+        if pdf_ready():
+            data, _pd = _presc_pdf(sid, 'ar')
+            if data:
+                attachments.append(('prescription-%d.pdf' % sid, data, 'application/pdf'))
+    except Exception:
+        pass
+    try:
+        status, detail = mailer.send(conn(), to, 'إنهاء جلسة — %s' % d['patient'], body,
+                                     attachments=attachments, html=html)
+    except Exception as e:
+        status, detail = 'failed', type(e).__name__
+    try:
+        ex("UPDATE sessions SET close_mail=? WHERE id=?", ('%s:%s' % (status, detail or ''), sid))
+    except Exception:
+        pass
+    return status, detail
+
+
 @app.route('/session/new', methods=['GET', 'POST'])
 def session_record():
-    did = doctor_id()
+    guard = _session_editor_only()
+    if guard:
+        return guard
+    # الطبيبة بتسجل باسمها، والمدير بيسجل نيابة عن أي طبيبة (شرائط اختيار الطبيبة)
+    _is_mgr = (g.get('user') or {}).get('role') == 'manager'
+    did = (g.get('user') or {}).get('doctor_id')
+    _docs = []
+    if not did:
+        if not _is_mgr:
+            abort(403)
+        _docs = q("""SELECT d.id, d.name FROM doctors d WHERE d.active=1 AND EXISTS
+                      (SELECT 1 FROM users u WHERE u.doctor_id=d.id AND u.role='doctor') ORDER BY d.id""")
+        _pick = (request.values.get('doc') or '').strip()
+        did = int(_pick) if _pick.isdigit() else (_docs[0]['id'] if _docs else None)
+        if not did:
+            abort(403)
+    _after_url = '/sessions/to-send' if _is_mgr else '/my-sessions'
     appts = today_appts(did)
     if request.method == 'POST':
         f = request.form
@@ -7747,10 +7955,57 @@ def session_record():
             ex("UPDATE consumables SET qty=qty-? WHERE id=?", (qty, c['id']))
             ex("INSERT INTO stock_moves(ts,kind,consumable_id,qty,ref) VALUES(?,?,?,?,?)",
                (datetime.datetime.now().isoformat(timespec='minutes'), 'صرف', c['id'], -qty, 'جلسة طبيبة'))
-        ex("UPDATE sessions SET items_cost=?, report=?, aftercare=? WHERE id=?",
-           (round(cost, 2), f.get('report', ''), f.get('aftercare', ''), sid_new))
+        _before = (f.get('beforecare') or '').strip()
+        _after = (f.get('aftercare') or '').strip()
+        # تعبئة أوتوماتيك من قوالب الخدمة لو الطبيبة ما كتبتش حاجة
+        if not _before and (svc['prep'] or '').strip():
+            _before = svc['prep'].strip()
+        if not _after and (svc['aftercare'] or '').strip():
+            _after = svc['aftercare'].strip()
+        # قالب الروشتة المرتبط بالخدمة — بيتطبق على الجلسة الجديدة (القالب نفسه ما بيتغيرش)
+        if (svc['presc_tpl_id'] or 0) and not q("SELECT 1 FROM session_meds WHERE session_id=?", (sid_new,), one=True):
+            _tpl = q("SELECT * FROM presc_templates WHERE id=?", (svc['presc_tpl_id'],), one=True)
+            if _tpl:
+                _pos = 0
+                for _line in (_tpl['body'] or '').splitlines():
+                    _parts = [x.strip() for x in _line.split('|')]
+                    if not _parts or not _parts[0]:
+                        continue
+                    _pos += 1
+                    ex("""INSERT INTO session_meds(session_id,name,dose,freq,dur,note,position,usage)
+                          VALUES(?,?,?,?,?,?,?,?)""",
+                       (sid_new, _parts[0], (_parts[1] if len(_parts) > 1 else ''),
+                        (_parts[2] if len(_parts) > 2 else ''), (_parts[3] if len(_parts) > 3 else ''),
+                        '', _pos, (_parts[4] if len(_parts) > 4 else '')))
+        ex("UPDATE sessions SET items_cost=?, report=?, aftercare=?, beforecare=? WHERE id=?",
+           (round(cost, 2), f.get('report', ''), _after, _before, sid_new))
         if aid:
             ex("UPDATE appointments SET status='done' WHERE id=?", (aid,))
+        if (f.get('finish') or '') == '1':
+            # إنهاء الجلسة: لازم البيانات تكون كاملة — بنحفظ اللي اتكتب وبنقول الناقص
+            _missing = []
+            if not (f.get('report') or '').strip():
+                _missing.append('تقرير الجلسة')
+            if not (f.get('aftercare') or '').strip():
+                _missing.append('تعليمات ما بعد الجلسة')
+            if _missing:
+                flash('الجلسة اتحفظت، لكن ناقص: %s. كمّلها وبعدين اقفل الجلسة.'
+                      % ' و'.join(_missing), 'err')
+                return redirect('/session/new?appt=%s' % aid if aid else _after_url)
+            ex("UPDATE sessions SET finished_at=?, finished_by=? WHERE id=?",
+               (datetime.datetime.now().isoformat(timespec='minutes'),
+                (g.get('user') or {}).get('name') or '', sid_new))
+            try:
+                _mst, _mdt = _session_close_mail(sid_new)
+            except Exception as _e:
+                _mst, _mdt = 'failed', type(_e).__name__
+            if _mst == 'sent':
+                flash('تم إنهاء الجلسة، واتبعت إيميل لمدير البرنامج', 'ok')
+            elif _mst == 'skipped':
+                flash('تم إنهاء الجلسة. الإيميل لمدير البرنامج ما اتبعتش: %s' % _mdt, 'err')
+            else:
+                flash('تم إنهاء الجلسة، لكن إيميل المدير فشل (%s) — الجلسة مقفولة عادي.' % _mdt, 'err')
+            return redirect(_after_url)
         _pat = q("SELECT * FROM patients WHERE id=?", (pid,), one=True)
         _svc = q("SELECT * FROM services WHERE id=?", (sid,), one=True)
         _body = 'أهلاً %s،\n\nشكراً لحضورك جلسة %s.\n' % (_pat['name'], _svc['name'])
@@ -7762,11 +8017,21 @@ def session_record():
             _body += '\nتعليمات قبل الجلسة القادمة:\n' + _svc['prep'] + '\n'
         email_patient(pid, 'تعليمات ما بعد الجلسة — %s' % setting('center_name'), _body, 'email_after', str(sid_new))
         flash('تم حفظ الجلسة', 'ok')
-        return redirect('/my-sessions')
+        return redirect(_after_url)
     items = q("SELECT * FROM consumables ORDER BY name")
     _me = q("SELECT name FROM doctors WHERE id=?", (did,), one=True)
+    before_tips = ['امتنعي عن الشمس المباشرة 48 ساعة قبل الجلسة',
+                   'احضري بجلد نظيف بدون كريم أو مكياج',
+                   'أبلغي الطبيبة بأي دواء أو حساسية سابقة',
+                   'احضري قبل الموعد بعشر دقائق']
+    after_tips = ['واقي شمس بمعامل حماية 50 كل 3 ساعات',
+                  'كريم مرطب لطيف مرتين يوميًا لمدة 5 أيام',
+                  'تجنبي الماء الساخن والساونا 48 ساعة',
+                  'بدون مقشرات أو ريتينول لمدة أسبوع']
     return render_template('session_record.html', active='الجلسات', appts=appts, items=items,
-                           doc_chips=[{'id': did, 'name': (_me['name'] if _me else '')}],
+                           before_tips=before_tips, after_tips=after_tips,
+                           doc_chips=([{'id': d['id'], 'name': d['name']} for d in _docs] if _docs
+                                      else [{'id': did, 'name': (_me['name'] if _me else '')}]),
                            sel_doc=did, chips_url='/session/new',
                            patients=q("SELECT * FROM patients ORDER BY name"),
                            services=q("SELECT * FROM services WHERE active=1 ORDER BY id"))
@@ -9121,7 +9386,16 @@ def session_report(sid):
     parts.append('تفاصيل جلستك: %s' % link)
     wa_text = '\n\n'.join(parts)
     wa_link = 'https://wa.me/%s?text=%s' % (wa_number(pat['phone']), quote(wa_text))
+    # لينك واتساب جاهز لكل تعليمات على حدة (قبل / بعد) — الموظف بيبعته بنفسه
+    _wnum = wa_number(pat['phone']) if pat else ''
+    _wh = 'أهلاً %s،\n\n' % (s['pname'] or '')
+    _wf = '\n\nمع تحيات فريق %s' % (setting('center_name') or '')
+    _wbef = (s['beforecare'] or '').strip() or ((svc['prep'] if svc else '') or '').strip()
+    _waft = (s['aftercare'] or '').strip() or ((svc['aftercare'] if svc else '') or '').strip()
+    wa_before = ('https://wa.me/%s?text=%s' % (_wnum, quote(_wh + 'تعليمات قبل الجلسة:\n' + _wbef + _wf))) if (_wnum and _wbef) else ''
+    wa_after = ('https://wa.me/%s?text=%s' % (_wnum, quote(_wh + 'تعليمات بعد الجلسة:\n' + _waft + _wf))) if (_wnum and _waft) else ''
     return render_template('session_report.html', s=s, items=items, link=link, svc=svc,
+                           wa_before=wa_before, wa_after=wa_after,
                            wa_link=wa_link, show_money=(g.user['role'] == 'manager'),
                            drugs=drug_suggestions(), nxt=_nxt,
                            meds=session_meds(sid), freq_opts=FREQ_OPTS, dur_units=DUR_UNITS,
@@ -9139,8 +9413,95 @@ def session_report(sid):
                            pat_phone=(pat['phone'] if pat else ''),
                            can_book=(g.user['role'] in ('manager', 'secretary')))
 
+def _wa_session_text(sid):
+    """نص واتساب جاهز للمريضة: الروشتة والتعليمات بعد الجلسة."""
+    d = presc_data(sid)
+    if not d:
+        return ''
+    srow = q("SELECT * FROM sessions WHERE id=?", (sid,), one=True)
+    lines = ['أهلاً %s،' % d['patient'], '', 'دي تفاصيل جلستك في %s:' % setting('center_name'),
+             'الخدمة: %s' % (d.get('sname') or ''), 'التاريخ: %s' % d['date_label']]
+    if (srow['aftercare'] or '').strip():
+        lines += ['', 'تعليمات بعد الجلسة:', srow['aftercare'].strip()]
+    meds = d.get('meds') or []
+    if meds:
+        lines += ['', 'الروشتة:']
+        for m in meds:
+            lines.append('- %s — %s — %s — %s' % (m['name'], m['dose'], m['freq'], m['dur']))
+    lines += ['', 'الروشتة مرفقة كصورة/PDF في نفس المحادثة.', 'مع تحيات فريق %s' % setting('center_name')]
+    return '\n'.join(lines)
+
+
+@app.route('/sessions/to-send')
+def sessions_to_send():
+    """جلسات خلصت من الطبيبة ومستنية السكرتيرة تراجعها وتبعت للمريضة."""
+    role = (g.get('user') or {}).get('role')
+    if role not in ('manager', 'secretary'):
+        flash('الصفحة دي للسكرتيرة والمدير.', 'err')
+        return redirect('/today')
+    rows = q("""SELECT s.id, s.date, s.time, s.finished_at, s.finished_by, s.send_at, s.send_by,
+                       s.send_presc_at, s.send_presc_by, s.send_before_at, s.send_before_by,
+                       s.send_after_at, s.send_after_by,
+                       p.name pname, p.phone pphone, p.code pcode, sv.name sname, d.name dname
+                FROM sessions s JOIN patients p ON p.id=s.patient_id
+                LEFT JOIN services sv ON sv.id=s.service_id LEFT JOIN doctors d ON d.id=s.doctor_id
+                WHERE s.finished_at IS NOT NULL
+                ORDER BY (s.send_at IS NOT NULL), s.finished_at DESC LIMIT 100""")
+    wa_texts = {}
+    for r in rows:
+        _d = presc_data(r['id']) or {}
+        _s = q("SELECT beforecare, aftercare FROM sessions WHERE id=?", (r['id'],), one=True) or {}
+        _head = 'أهلاً %s،\n\n' % (_d.get('patient') or r['pname'])
+        _foot = '\n\nمع تحيات فريق %s' % setting('center_name')
+        _meds = '\n'.join('- %s — %s — %s — %s' % (m['name'], m['dose'], m['freq'], m['dur'])
+                          for m in (_d.get('meds') or []))
+        wa_texts[r['id']] = {
+            'presc': _head + 'دي روشتة جلسة %s (%s):\n%s\n\nالروشتة مرفقة كصورة/PDF في نفس المحادثة.%s'
+                     % (_d.get('sname') or '', _d.get('date_label') or '', _meds or '—', _foot),
+            'before': _head + 'تعليمات قبل الجلسة:\n%s%s' % ((_s['beforecare'] or '—').strip(), _foot),
+            'after': _head + 'تعليمات بعد الجلسة:\n%s%s' % ((_s['aftercare'] or '—').strip(), _foot),
+        }
+    return render_template('sessions_to_send.html', active='الجلسات', rows=rows,
+                           wa_number=wa_number, quote=quote, wa_texts=wa_texts)
+
+
+@app.route('/sessions/<int:sid>/sent', methods=['POST'])
+def session_mark_sent(sid):
+    """تم إرسال حاجة من الجلسة للمريضة (روشتة / قبل / بعد) — بنسجل مين وامتى."""
+    role = (g.get('user') or {}).get('role')
+    if role not in ('manager', 'secretary'):
+        flash('التأكيد ده للسكرتيرة أو المدير.', 'err')
+        return redirect('/today')
+    kind = (request.form.get('kind') or 'presc').strip()
+    if kind not in ('presc', 'before', 'after'):
+        kind = 'presc'
+    _now = datetime.datetime.now().isoformat(timespec='minutes')
+    _by = (g.get('user') or {}).get('name') or ''
+    ex("UPDATE sessions SET send_%s_at=?, send_%s_by=? WHERE id=?" % (kind, kind), (_now, _by, sid))
+    if kind == 'presc':
+        ex("UPDATE sessions SET send_at=?, send_by=? WHERE id=?", (_now, _by, sid))
+    log_action('إرسال', 'إرسال %s جلسة #%d للمريضة' % ({'presc': 'روشتة', 'before': 'تعليمات قبل',
+                                                        'after': 'تعليمات بعد'}[kind], sid))
+    flash('تم تسجيل الإرسال', 'ok')
+    return redirect(request.form.get('next') or '/sessions/to-send')
+
+
+@app.route('/sessions/<int:sid>/reopen', methods=['POST'])
+def session_reopen(sid):
+    """إعادة فتح جلسة مقفولة — للطبيبة أو المدير، عشان تعدّل بعد الإنهاء."""
+    guard = _session_editor_only('/sessions/%d/report' % sid)
+    if guard:
+        return guard
+    ex("UPDATE sessions SET finished_at=NULL, finished_by=NULL WHERE id=?", (sid,))
+    flash('الجلسة اتفتحت تاني — تقدر تعدّل', 'ok')
+    return redirect('/sessions/%d/report' % sid)
+
+
 @app.route('/sessions/<int:sid>/report/save', methods=['POST'])
 def session_report_save(sid):
+    guard = _session_editor_only('/sessions/%d' % sid)
+    if guard:
+        return guard
     _tr = (request.form.get('treatment') or '').strip()
     if (g.get('user') or {}).get('role') == 'manager' and request.form.get('share_override') is not None:
         _ovt = (request.form.get('share_override') or '').strip()
@@ -9296,7 +9657,7 @@ def appt_confirm(aid):
 @app.route('/email/settings', methods=['POST'])
 def email_settings():
     for k in ('smtp_host', 'smtp_port', 'smtp_user', 'smtp_from', 'email_enabled', 'alert_emails',
-              'smtp_tls', 'stock_alert_on'):
+              'smtp_tls', 'stock_alert_on', 'close_email'):
         if k in request.form:
             ex("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                (k, request.form[k]))
@@ -9307,12 +9668,43 @@ def email_settings():
     flash('تم حفظ إعدادات الإيميل', 'ok')
     return redirect('/settings')
 
+@app.template_global()
+def mail_state():
+    """حالة إعدادات الإيميل بجملة واحدة مفهومة (بتظهر في الإعدادات)."""
+    enabled = setting('email_enabled') == '1'
+    user = (setting('smtp_user') or '').strip()
+    pwd = (setting('smtp_pass') or '').strip()
+    to = (setting('close_email') or setting('alert_emails') or '').strip()
+    missing = []
+    if not user:
+        missing.append('إيميل الإرسال')
+    if not pwd:
+        missing.append('كلمة مرور التطبيق')
+    if not to:
+        missing.append('إيميل المدير')
+    last = (setting('mail_last_test') or '').strip()
+    if missing:
+        return {'ok': False, 'text': 'ناقص: ' + ' · '.join(missing)}
+    if not enabled:
+        return {'ok': False, 'text': 'الإعدادات مكتملة لكن الإرسال مقفول'}
+    if last.startswith('sent'):
+        return {'ok': True, 'text': 'جاهز — آخر تجربة نجحت'}
+    if last.startswith('failed'):
+        return {'ok': False, 'text': 'آخر تجربة فشلت — راجع البيانات'}
+    return {'ok': True, 'text': 'جاهز — جرّب رسالة تجريبية للتأكيد'}
+
+
 @app.route('/email/test', methods=['POST'])
 def email_test():
     to = request.form.get('to', '')
     c2 = DB.connect()
     status, detail = mailer.test(c2, to)
     c2.close()
+    try:
+        ex("INSERT INTO settings(key,value) VALUES('mail_last_test',?) "
+           "ON CONFLICT(key) DO UPDATE SET value=excluded.value", ('%s:%s' % (status, detail or ''),))
+    except Exception:
+        pass
     flash('نتيجة التجربة: %s %s' % (status, detail), 'ok' if status == 'sent' else 'err')
     return redirect('/settings')
 
@@ -9684,7 +10076,7 @@ def daily_report_data(day=None):
     tmr_rows = appt_rows("a.date=? AND a.status!='cancelled'", (tmr,))
     tmr_unconf = [r for r in tmr_rows if not r['confirmed']]
     # المخزون
-    # آخر 7 أيام (إيراد / مجتش / إلغاء / تقييم)
+    # آخر 7 أيام (إيراد / لم تحضر / إلغاء / تقييم)
     week = []
     for i in range(6, -1, -1):
         dd = datetime.date.fromisoformat(day) - datetime.timedelta(days=i)
@@ -9929,7 +10321,7 @@ def daily_report_text(d):
     L.append('الإيراد: %s %s · المحصّل: %s %s · المتبقي: %s %s' %
              (DB.fmt(d['gross']), cur, DB.fmt(d['collected']), cur, DB.fmt(d['remaining']), cur))
     L.append('المستهلكات: %s %s' % (DB.fmt(d['cost']), cur))
-    L.append('مواعيد مجتش: %d · إلغاء: %d · باقات محتاجة تجديد: %d' %
+    L.append('مواعيد لم تحضر: %d · إلغاء: %d · باقات محتاجة تجديد: %d' %
              (d['no_show'], d['cancelled'], d['renew']))
     L.append('')
     L.append('== نشاط اليوم ==')
@@ -9969,7 +10361,7 @@ def daily_report_text(d):
     L.append('')
     L.append('== أداء الأطباء ==')
     for p in d['perf']:
-        L.append('  %s: %d جلسة · إيراد %s %s · مجتش %d · تقييم %s/5' %
+        L.append('  %s: %d جلسة · إيراد %s %s · لم تحضر %d · تقييم %s/5' %
                  (p['name'], p['sessions'], DB.fmt(p['gross']), cur, p['noshow'], p['rating'] or '—'))
     L.append('')
     L.append('== مواعيد بكرة (%s) ==' % DB.day_ar(d['tomorrow']))
@@ -10142,7 +10534,7 @@ def monthly_report_text(d):
     L.append('الجلسات: %d · الإيراد: %s · المستهلكات: %s' % (d['sessions'], m(d['gross']), m(d['cost'])))
     L.append('مستحقات الأطباء: %s · صافي الإيراد: %s' % (m(d['dues_total']), m(d['net_rev'])))
     L.append('متبقي في مواعيد مفتوحة: %s' % m(d['open_value']))
-    L.append('مجتش: %d · إلغاء: %d · متوسط التقييم: %s/5 (%d تقييم)' %
+    L.append('لم تحضر: %d · إلغاء: %d · متوسط التقييم: %s/5 (%d تقييم)' %
              (d['no_show'], d['cancelled'], d['avg_rating'], len(d['ratings'])))
     L.append('')
     p = d['prev']
@@ -10155,7 +10547,7 @@ def monthly_report_text(d):
                                              DB.fmt(b) if isinstance(b, float) else b, diff))
     L.append('')
     L.append('== نشاط الشهر ==')
-    L.append('حجوزات جديدة: %d · مؤكدة: %d · إلغاء: %d · مجتش: %d · تأجيل: %d' %
+    L.append('حجوزات جديدة: %d · مؤكدة: %d · إلغاء: %d · لم تحضر: %d · تأجيل: %d' %
              (d['made'], d['confirmed'], d['cancelled'], d['no_show'], d['resched']))
     L.append('تسجيل دخول: %d' % d['logins_n'])
     L.append('')
@@ -10175,7 +10567,7 @@ def monthly_report_text(d):
     L.append('')
     L.append('== أداء الأطباء ==')
     for p2 in d['perf']:
-        L.append('  %s: %d جلسة · %s · مجتش %d · تقييم %s/5' %
+        L.append('  %s: %d جلسة · %s · لم تحضر %d · تقييم %s/5' %
                  (p2['name'], p2['sessions'], m(p2['gross']), p2['noshow'], p2['rating'] or '—'))
     L.append('')
     L.append('== تنبيهات المخزون ==')
@@ -10254,9 +10646,9 @@ def daily_charts(d):
         pass
     try:
         out['bad'] = charts.stacked(labels,
-                                    [('مجتش', [x['no_show'] for x in w], (214, 158, 46)),
+                                    [('لم تحضر', [x['no_show'] for x in w], (214, 158, 46)),
                                      ('إلغاء', [x['cancelled'] for x in w], (190, 100, 100))],
-                                    title='مجتش والإلغاء آخر 7 أيام')
+                                    title='لم تحضر والإلغاء آخر 7 أيام')
     except Exception:
         pass
     try:
@@ -10680,12 +11072,12 @@ def daily_email_html(d, cids):
             ('المستهلكات', '%s %s' % (DB.fmt(d['cost']), cur)),
             ('مستحقات الأطباء', '%s %s' % (DB.fmt(d['dues_day_total']), cur)),
             ('صافي الإيراد', '%s %s' % (DB.fmt(d['net_rev']), cur)),
-            ('مجتش + إلغاء', '%d' % (d['no_show'] + d['cancelled'])),
+            ('لم تحضر + إلغاء', '%d' % (d['no_show'] + d['cancelled'])),
             ('متوسط التقييم', '%s/5' % d['avg_rating']),
         ))
     imgs = ''
     for key, cap in (('rev', 'إيراد آخر 7 أيام'), ('docs', 'الجلسات لكل طبيب'),
-                     ('bad', 'مجتش والإلغاء'), ('rating', 'اتجاه التقييم')):
+                     ('bad', 'لم تحضر والإلغاء'), ('rating', 'اتجاه التقييم')):
         if key in cids:
             imgs += ('<div style="margin:10px 0"><div style="font:600 12px Arial;color:#8E5567;margin-bottom:4px">%s</div>'
                      '<img src="cid:%s" style="width:100%%;max-width:620px;border:1px solid #EEE3DD;border-radius:8px"></div>'
@@ -12034,6 +12426,21 @@ def landing_p(slug):
     return landing()
 
 
+def _landing_numbers(raw):
+    """توحيد أرقام اللاندنج: أرقام إنجليزي + كود الدولة (01xxxxxxxxx ← 201xxxxxxxxx)."""
+    out = []
+    for part in str(raw or '').replace('،', ',').replace('·', ',').replace('\n', ',').split(','):
+        d = ''.join(ch for ch in part if ch.isdigit())
+        if not d:
+            continue
+        if d.startswith('00'):
+            d = d[2:]
+        if d.startswith('0') and len(d) == 11:
+            d = '20' + d[1:]
+        out.append(d)
+    return ', '.join(out)
+
+
 @app.route('/landing/settings', methods=['GET', 'POST'])
 def landing_settings():
     """إعدادات الصفحة التعريفية — المدير بس."""
@@ -12044,6 +12451,8 @@ def landing_settings():
         _c = conn()
         for _f in _fields:
             _v = (request.form.get(_f) or '').strip()
+            if _f == 'landing_whatsapp':
+                _v = _landing_numbers(_v)
             _c.execute("INSERT INTO settings(key,value) VALUES(?,?) "
                        "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (_f, _v))
         _c.commit()

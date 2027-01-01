@@ -171,6 +171,7 @@ def initials(name):
 # ---------- seed ----------
 # ---- الإعدادات الافتراضية: بتتكتب لأي قاعدة بيانات (جديدة أو قديمة) من غير ما تلمس اللي موجود ----
 SETTINGS_DEFAULTS = {
+    'close_email': '',
     'center_name': 'عيادات كاندلز',
     'center_en': 'Candles Clinics',
     'center_address': 'أعلى وكالة أبو رية، المنصورة',
@@ -641,6 +642,28 @@ def migrate(conn):
             _svc = {r[1] for r in conn.execute("PRAGMA table_info(services)")}
             if 'next_days' not in _svc:
                 conn.execute("ALTER TABLE services ADD COLUMN next_days INTEGER")
+        except Exception:
+            pass
+        # تعليمات قبل الجلسة — بتتكتب في الجلسة نفسها (مش بس في الخدمة)
+        try:
+            _sscols = {r[1] for r in conn.execute("PRAGMA table_info(sessions)")}
+            if 'beforecare' not in _sscols:
+                conn.execute("ALTER TABLE sessions ADD COLUMN beforecare TEXT")
+            if 'finished_at' not in _sscols:
+                conn.execute("ALTER TABLE sessions ADD COLUMN finished_at TEXT")
+            for _k in ('presc', 'before', 'after'):
+                for _suf in ('_at', '_by'):
+                    _c = 'send_%s%s' % (_k, _suf)
+                    if _c not in _sscols:
+                        conn.execute("ALTER TABLE sessions ADD COLUMN %s TEXT" % _c)
+            if 'send_at' not in _sscols:
+                conn.execute("ALTER TABLE sessions ADD COLUMN send_at TEXT")
+            if 'send_by' not in _sscols:
+                conn.execute("ALTER TABLE sessions ADD COLUMN send_by TEXT")
+            if 'close_mail' not in _sscols:
+                conn.execute("ALTER TABLE sessions ADD COLUMN close_mail TEXT")
+            if 'finished_by' not in _sscols:
+                conn.execute("ALTER TABLE sessions ADD COLUMN finished_by TEXT")
         except Exception:
             pass
         # 7.15: قالب الروشتة المرتبط بالخدمة
