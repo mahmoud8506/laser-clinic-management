@@ -1669,6 +1669,8 @@ def build_session_report(d, center_name='', currency='ج.م', logo_path=None, st
         pdf.set_y(pdf.get_y() + 3)
 
     _body('ملاحظات الجلسة', d.get('notes', ''), 'مفيش ملاحظات مسجلة.')
+    if (d.get('laser') or '').strip():
+        _body('معاملات جهاز الليزر', d.get('laser', ''))
     _body('العلاج / الأدوية', d.get('treatment', ''), 'مفيش علاج مسجل.')
     _body('تقرير الجلسة', d.get('report', ''), 'مفيش تقرير مسجل.')
     _body('تعليمات ما بعد الجلسة', d.get('aftercare', ''), 'مفيش تعليمات مسجلة.')

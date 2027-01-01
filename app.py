@@ -8168,6 +8168,14 @@ def session_record():
                        (sid_new, _parts[0], (_parts[1] if len(_parts) > 1 else ''),
                         (_parts[2] if len(_parts) > 2 else ''), (_parts[3] if len(_parts) > 3 else ''),
                         '', _pos, (_parts[4] if len(_parts) > 4 else '')))
+        # معاملات جهاز الليزر (لو الطبيبة كتبت أي خانة)
+        _lv = {k: (f.get('lsr_' + k) or '').strip() for k, _l in LASER_FIELDS}
+        if any(_lv.values()):
+            ex("""INSERT INTO session_laser(session_id,device,wavelength,fluence,spot_size,pulse_ms,
+                  freq_hz,cooling,passes,area,note,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+               (sid_new, _lv['device'], _lv['wavelength'], _lv['fluence'], _lv['spot_size'],
+                _lv['pulse_ms'], _lv['freq_hz'], _lv['cooling'], _lv['passes'], _lv['area'],
+                _lv['note'], datetime.datetime.now().isoformat(timespec='minutes')))
         ex("UPDATE sessions SET items_cost=?, report=?, aftercare=?, beforecare=? WHERE id=?",
            (round(cost, 2), f.get('report', ''), _after, _before, sid_new))
         if aid:
@@ -8226,6 +8234,7 @@ def session_record():
                            sel_doc=did, chips_url='/session/new',
                            patients=q("SELECT * FROM patients ORDER BY name"),
                            drug_names=[r['name'] for r in q("SELECT DISTINCT name FROM drugs WHERE COALESCE(active,1)=1 ORDER BY name")],
+                           laser_fields=LASER_FIELDS,
                            services=q("SELECT * FROM services WHERE active=1 ORDER BY id"))
 
 @app.route('/api/service_presc/<int:sid>')
@@ -9579,6 +9588,8 @@ def session_report(sid):
     if not s:
         abort(404)
     items = q("SELECT * FROM session_items WHERE session_id=?", (sid,))
+    laser = laser_get(sid)
+    laser_rows = [(lbl, (laser[k] or '')) for k, lbl in LASER_FIELDS if laser and (laser[k] or '').strip()]
     link = '%s/p/%s/s/%d' % (public_base(), s['ptoken'], s['id'])
     svc = q("SELECT * FROM services WHERE id=?", (s['service_id'],), one=True)
     pat = q("SELECT * FROM patients WHERE id=?", (s['patient_id'],), one=True)
@@ -9611,7 +9622,7 @@ def session_report(sid):
                            wa_before=wa_before, wa_after=wa_after,
                            wa_link=wa_link, show_money=(g.user['role'] == 'manager'),
                            drugs=drug_suggestions(), nxt=_nxt,
-                           meds=session_meds(sid), freq_opts=FREQ_OPTS, dur_units=DUR_UNITS,
+                           meds=session_meds(sid), laser_rows=laser_rows, freq_opts=FREQ_OPTS, dur_units=DUR_UNITS,
                            alerts=history_flags(s['patient_id']),
                            freq_drugs=frequent_drugs(), presc_tpls=presc_templates_all(),
                            presc_no=(s['presc_no'] or ''),
@@ -11211,7 +11222,7 @@ def session_report_pdf(sid):
          'notes': s['notes'] or '', 'treatment': meds_text(sid) or (s['treatment'] or ''),
          'report': s['report'] or '', 'aftercare': s['aftercare'] or '',
          'next_label': next_label, 'general': setting('aftercare_general') or '',
-         'alerts': history_flags(s['patient_id'])}
+         'alerts': history_flags(s['patient_id']), 'laser': laser_text(sid)}
     return _pdf_resp(report_pdf.build_session_report(d, center_name=setting('center_name'),
                                                      currency=setting('currency'),
                                                      logo_path=report_logo()),
@@ -12663,6 +12674,34 @@ def _landing_numbers(raw):
             d = '20' + d[1:]
         out.append(d)
     return ', '.join(out)
+
+
+LASER_FIELDS = [('device', 'نوع الجهاز'), ('wavelength', 'الطول الموجي (nm)'),
+                ('fluence', 'الفلوانس (J/cm²)'), ('spot_size', 'حجم البصمة (mm)'),
+                ('pulse_ms', 'مدة النبضة (ms)'), ('freq_hz', 'التردد (Hz)'),
+                ('cooling', 'نظام التبريد'), ('passes', 'عدد النبضات / التمريرات'),
+                ('area', 'المنطقة المعالجة'), ('note', 'ملاحظات')]
+
+
+def laser_get(sid):
+    """معاملات جهاز الليزر المسجلة مع الجلسة."""
+    try:
+        return q("SELECT * FROM session_laser WHERE session_id=? ORDER BY id DESC LIMIT 1", (sid,), one=True)
+    except Exception:
+        return None
+
+
+def laser_text(sid):
+    """معاملات الليزر كنص للطباعة في تقرير الجلسة."""
+    r = laser_get(sid)
+    if not r:
+        return ''
+    out = []
+    for k, lbl in LASER_FIELDS:
+        v = (r[k] or '').strip() if k in r.keys() else ''
+        if v:
+            out.append('%s: %s' % (lbl, v))
+    return '\n'.join(out)
 
 
 def landing_blocks_list(only_visible=False):

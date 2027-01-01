@@ -778,6 +778,10 @@ def migrate(conn):
                 conn.execute("ALTER TABLE attendance ADD COLUMN %s %s" % (_c, _t))
         conn.execute("""CREATE TABLE IF NOT EXISTS presc_templates(
                       id INTEGER PRIMARY KEY, name TEXT, body TEXT, active INTEGER DEFAULT 1)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS session_laser(
+                      id INTEGER PRIMARY KEY, session_id INTEGER, device TEXT, wavelength TEXT,
+                      fluence TEXT, spot_size TEXT, pulse_ms TEXT, freq_hz TEXT, cooling TEXT,
+                      passes TEXT, area TEXT, note TEXT, created_at TEXT)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS landing_blocks(
                       id INTEGER PRIMARY KEY, kind TEXT, ref_id INTEGER, title TEXT, body TEXT,
                       image TEXT, btn_text TEXT, btn_link TEXT, position INTEGER DEFAULT 0,

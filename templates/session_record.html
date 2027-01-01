@@ -34,6 +34,29 @@
       </div>
     </div>
     <div class="panel">
+      <div class="ph"><div><div class="t">معاملات جهاز الليزر — Epicare Zenith</div><div class="s">تتسجل مع الجلسة وتظهر في تقريرها — اتركيها فاضية لو الجلسة مش ليزر</div></div></div>
+      <div style="padding:12px 16px">
+        <div class="lgrid">
+          {% for k, lbl in laser_fields if k != 'note' %}
+          <div><label class="flabel">{{ lbl }}</label>
+            {% if k == 'wavelength' %}
+            <select name="lsr_wavelength"><option value="">—</option><option value="755 nm">755 nm (ألكسندريت)</option><option value="1064 nm">1064 nm (Nd:YAG)</option></select>
+            {% elif k == 'spot_size' %}
+            <input name="lsr_spot_size" placeholder="1.5 – 30 mm">
+            {% elif k == 'pulse_ms' %}
+            <input name="lsr_pulse_ms" placeholder="0.5 – 300 ms">
+            {% elif k == 'freq_hz' %}
+            <input name="lsr_freq_hz" placeholder="1 – 10 Hz">
+            {% else %}
+            <input name="lsr_{{ k }}" placeholder="{{ lbl }}" {% if k == 'device' %}value="Epicare Zenith"{% endif %}>
+            {% endif %}</div>
+          {% endfor %}
+        </div>
+        <label class="flabel" style="margin-top:8px">ملاحظات</label>
+        <textarea name="lsr_note" rows="2" placeholder="أي ملاحظات على الجلسة"></textarea>
+      </div>
+    </div>
+    <div class="panel">
       <div class="ph"><div><div class="t">أدوية الروشتة</div><div class="s">بتتملى من قالب الخدمة — وتقدر تعدلها أو تحذفها للجلسة دي</div></div>
         <button type="button" class="mini" id="addMedBtn">إضافة دواء</button></div>
       <div style="padding:12px 16px">
@@ -131,6 +154,9 @@ function addTip(id,btn){
 .medrow .muse{grid-column:1/span 2;grid-row:3;font-size:11.5px;padding:6px;margin-top:2px}
 .medrow .musebtn{width:26px;height:26px;border-radius:8px;border:1px solid #F1E1E7;background:#FBF1F4;color:#B98A98;font-size:14px;line-height:1;padding:0}
 .medrow input::placeholder{font-size:11px}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lgrid .flabel{margin:0 0 3px}
+.lgrid input{font-size:12px}
 </style>
 <script>
 /* أدوية الروشتة: تتملى من قالب الخدمة، وتتعدل/تتحذف للجلسة دي بس — القالب ما بيتغيرش */
