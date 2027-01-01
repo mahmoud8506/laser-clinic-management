@@ -11,7 +11,7 @@
 <div class="desk">
 {{ sidebar(active, user, brand, n_centers, brand_en) }}
 <div class="main">
-{{ topbar(self.pagetitle(), today_ar, user.ini, alerts_unread) }}
+{{ topbar(self.pagetitle(), today_ar, user.name, alerts_unread) }}
 <div class="content">
 {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}{% for c,m in msgs %}<div class="flash {{c}}">{{ m }}</div>{% endfor %}{% endif %}{% endwith %}
 {% block content %}{% endblock %}

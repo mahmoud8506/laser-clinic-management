@@ -145,13 +145,20 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                // زرار الرجوع زي أي تطبيق: يرجع في الصفحات اللي اتفتحت،
-                // ولو مفيش صفحات قبل كده بيقفل التطبيق.
+                // 1) جوّه الحساب: الرجوع في الصفحات اللي اتفتحت زي أي تطبيق.
                 if (web.canGoBack()) {
                     web.goBack()
-                } else {
-                    finish()
+                    return
                 }
+                // 2) أول صفحة جوّه الحساب (لوحة التحكم مثلًا): ارجع لصفحة البداية
+                //    بدل ما التطبيق يقفل في وش المستخدم.
+                val cur = web.url ?: ""
+                if (!samePage(cur, landingUrl())) {
+                    web.loadUrl(landingUrl())
+                    return
+                }
+                // 3) إحنا على صفحة البداية: ضغطة تانية تقفل التطبيق.
+                finish()
             }
         })
 

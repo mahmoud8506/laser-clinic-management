@@ -206,15 +206,20 @@ def sidebar(active, user, brand, centers=1, brand_en='Candles Clinics'):
       % (' has-img' if 'brandmark' in str(LOGO) else '', LOGO, _esc(brand), _esc(brand_en), chev, nav,
          _esc(user['ini']), _esc(user['name']), _esc(user['role_ar'])))
 
-def topbar(title, date_ar, avatar, alerts=0):
+def topbar(title, date_ar, name, alerts=0):
+    """هيدر الصفحة: العنوان والتاريخ في ناحية، وكل الأيقونات في صف واحد في الناحية التانية."""
     return Markup(
-      '<div class="top"><button type="button" class="burger" id="navToggle" aria-label="القائمة">%s</button>'
-      '<div><div class="pg">%s</div><div class="dt num">%s</div></div>'
-      '<div style="margin-right:auto;display:flex;align-items:center;gap:10px">'
+      '<div class="top">'
+      '<div class="ttl"><div class="pg">%s</div><div class="dt num">%s</div></div>'
+      '<div class="acts">'
       '<form class="search" method="get" action="/search" style="margin:0">%s'
       '<input name="q" placeholder="بحث عن مريضة أو موعد" style="border:0;background:none;outline:none;font-family:Cairo;font-size:11px;width:100%%;color:inherit"></form>'
+      '<div class="uname" title="%s">%s</div>'
       '<a class="iconbtn" href="/alerts" title="التنبيهات">%s%s</a>'
       '<a class="iconbtn" href="/logout" title="خروج">%s</a>'
-      '<div class="ava" style="width:32px;height:32px;border-radius:10px">%s</div></div></div>'
-      % (ic('list', 18), _esc(str(title)), _esc(str(date_ar)), ic('search', 14), ic('bell', 15),
-         ('<span class="dotn">%d</span>' % alerts) if alerts else '', ic('logout', 15), avatar))
+      '<button type="button" class="burger" id="navToggle" aria-label="القائمة">%s</button>'
+      '</div></div>'
+      % (_esc(str(title)), _esc(str(date_ar)), ic('search', 14),
+         _esc(str(name)), _esc(str(name)),
+         ic('bell', 15), ('<span class="dotn">%d</span>' % alerts) if alerts else '',
+         ic('logout', 15), ic('list', 18)))

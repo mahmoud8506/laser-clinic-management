@@ -104,8 +104,15 @@ input[type=number]{-moz-appearance:textfield}
 .ava.g{background:var(--green-l);border-color:#DDEBE2;color:var(--green)}
 .ava.a{background:var(--amber-l);border-color:#F3E4C8;color:var(--amber)}
 .ava.b{background:var(--blue-l);border-color:#DCE8F0;color:var(--blue)}
-.tname{font-size:12px;font-weight:600}
-.tsub{font-size:10px;color:var(--muted);margin-top:1px}
+.tname{font-size:12px;font-weight:600;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.tsub{font-size:10px;color:var(--muted);margin-top:1px;white-space:normal;overflow-wrap:anywhere}
+/* اسم الخدمة جنب اسم المريضة على نفس السطر */
+.svcinl{font-weight:600;color:var(--rose-d);font-size:11px;white-space:normal}
+/* اسم المستخدم في الهيدر — كامل ومش مختصر */
+.top .uname{font-size:11.5px;font-weight:600;color:var(--rose-d);background:var(--rose-l);
+  border-radius:999px;padding:6px 12px;line-height:1.35;white-space:normal;overflow:visible;
+  text-overflow:clip;overflow-wrap:anywhere;max-width:220px;text-align:center}
+@media (max-width:600px){ .top .uname{font-size:11px;padding:5px 10px;max-width:38vw} }
 .time{font-family:"Cairo";font-size:11px;color:var(--ink2);width:52px;flex:none;text-align:center}
 
 /* ---------- tables ---------- */
@@ -131,7 +138,9 @@ tr:last-child td{border-bottom:0}
 .nav li.on .ic{color:var(--rose)}
 .nav .cap{font-size:9.5px;color:var(--muted);padding:14px 11px 6px;font-family:"Cairo";letter-spacing:.3px}
 .main{flex:1;display:flex;flex-direction:column;min-width:0}
-.top{height:62px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 24px;flex:none}
+.top{height:62px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 24px;flex:none}
+.top .ttl{flex:1 1 auto;min-width:0}
+.top .acts{display:flex;align-items:center;gap:8px;flex:none;margin-inline-start:auto}
 .top .pg{font-family:"Cairo";font-size:15px;font-weight:600}
 .top .dt{font-size:11px;color:var(--muted)}
 .search{width:230px;height:34px;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 11px;color:var(--muted);font-size:11px;background:#FCFAF8}
@@ -312,7 +321,9 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--rose);vertical-al
   .side-mask.on{display:block}
   .burger{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:none;
           border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink2);cursor:pointer}
-  .top{padding:0 12px;gap:8px;height:auto;min-height:56px;flex-wrap:wrap}
+  .top{padding:0 12px;gap:8px;height:auto;min-height:56px;flex-wrap:nowrap;align-items:center}
+  .top .ttl{flex:1 1 auto;min-width:0}
+  .top .acts{display:flex;align-items:center;gap:6px;flex:none;margin-inline-start:0}
   .top .iconbtn,.top .ava,.top .burger{width:34px;height:34px;border-radius:11px;flex:none}
   .top .iconbtn .ic,.top .burger .ic{width:18px;height:18px}
   .top .ava{display:grid;place-items:center;font-size:11px;background:var(--rose-l);color:var(--rose-d)}

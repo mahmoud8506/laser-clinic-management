@@ -9,12 +9,11 @@
   <div class="panel">
     <div class="ph"><div><div class="t">{{ g.label }}</div><div class="s">{{ g.rows|length }} مواعيد</div></div></div>
     <table class="tbl">
-      <thead><tr><th>الوقت</th><th>المريضة</th><th>الخدمة</th><th></th></tr></thead>
+      <thead><tr><th>الوقت</th><th>المريضة والخدمة</th><th></th></tr></thead>
       <tbody>
       {% for a in g.rows %}
       <tr><td class="num">{{ t12(a.time) }}</td>
-        <td><div class="tname" style="font-size:11.5px">{{ a.pname }}{{ wa_icon(a.pphone, a.pname) }}</div><div class="tsub">{{ a.dname }}</div></td>
-        <td class="small">{{ a.sname }}{% if a.notes %} · {{ a.notes }}{% endif %}</td>
+        <td><div class="tname" style="font-size:11.5px">{{ a.pname }} <span class="svcinl">· {{ a.sname }}</span>{{ wa_icon(a.pphone, a.pname) }}</div><div class="tsub">{{ a.dname }}{% if a.notes %} · {{ a.notes }}{% endif %}</div></td>
         <td><form method="post" action="/appointments/{{ a.id }}/status"><input type="hidden" name="status" value="arrived">
           <input type="hidden" name="next" value="/upcoming"><button class="mini gh">تأكيد</button></form></td></tr>
       {% endfor %}

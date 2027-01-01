@@ -1019,7 +1019,8 @@ def login():
 @app.route('/logout')
 def logout():
     session.clear()
-    return redirect(url_for('login'))
+    # الخروج بيرجّع لصفحة البداية (landing) — مش لصفحة الدخول
+    return redirect('/landing')
 
 @app.route('/')
 def home():
@@ -8161,7 +8162,7 @@ def patient_password():
 @app.route('/patient/logout')
 def patient_logout():
     session.pop('pid', None)
-    return redirect('/patient/login')
+    return redirect('/landing')
 
 @app.route('/patient')
 def patient_home():
