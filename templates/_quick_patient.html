@@ -19,7 +19,7 @@
     <div class="spread"><div class="t" style="font-size:13px;font-weight:700">تسجيل سريع لمريضة</div>
       <button type="button" id="qp-x" class="mini">إغلاق</button></div>
     <div class="tiny muted" style="margin-top:4px">الاسم والموبايل كفاية لفتح ملف وحجز — الباقي اختياري.</div>
-    <div id="qp-dup" style="display:none;margin-top:8px;background:#FDF3E7;border:1px solid #F0D9B5;border-radius:10px;padding:8px 10px;font-size:11px"></div>
+    <div id="qp-dup" style="display:none;margin-top:10px;background:#FDF3E7;border:1px solid #F0D9B5;border-radius:12px;padding:10px 12px"></div>
     <div class="row" style="gap:8px;margin-top:10px">
       <div style="flex:1"><label class="flabel">الاسم</label><input id="qp-name" style="height:34px"></div>
       <div style="flex:1"><label class="flabel">الموبايل</label><input id="qp-phone" class="ltr" inputmode="numeric" style="height:34px"></div>
@@ -83,18 +83,27 @@
   });
   document.getElementById('qp-x').addEventListener('click', function(){ show(false); });
   modal.addEventListener('click', function(e){ if (e.target === modal) show(false); });
-  phoneI.addEventListener('blur', function(){
-    var v=phoneI.value.trim(); if (!v) return;
-    fetch('/patients/quick-check?phone='+encodeURIComponent(v)).then(function(r){return r.json();}).then(function(d){
-      if (d.found) {
-        dup.style.display='block';
-        dup.innerHTML = 'فيه مريضة بنفس الرقم: <b>'+d.name+'</b> — ' +
-          '<a href="/patients/'+d.id+'" target="_blank">افتحي ملفها</a> أو ' +
-          '<a href="#" id="qp-force">سجلي مريضة تانية بنفس الرقم</a>';
-        document.getElementById('qp-force').addEventListener('click', function(ev){ ev.preventDefault(); force=true; dup.style.display='none'; });
-      } else { dup.style.display='none'; }
-    }).catch(function(){});
-  });
+  function dupCard(d){
+    dup.innerHTML = '<div style="font-size:12px;font-weight:700;color:#8A5A12;line-height:1.7">'+d.msg+'</div>'
+      + '<div class="tiny muted" style="margin-top:2px">تفتح الملف الموجود، أو تسجّلها مريضة جديدة بملف جديد.</div>'
+      + '<div class="row" style="gap:8px;margin-top:8px;justify-content:flex-start">'
+      + '<a class="btn sm" href="'+d.url+'">افتح الملف</a>'
+      + '<button type="button" class="mini" id="qp-new">مريضة جديدة</button></div>';
+    dup.style.display='block';
+    document.getElementById('qp-new').addEventListener('click', function(){ force=true; dup.style.display='none'; err.textContent=''; });
+  }
+  var chk=null;
+  function liveCheck(){
+    var n=nameI.value.trim(), p=phoneI.value.trim();
+    if (n.length<5 && p.replace(/\D/g,'').length<7) { dup.style.display='none'; return; }
+    fetch('/patients/quick-check?name='+encodeURIComponent(n)+'&phone='+encodeURIComponent(p))
+      .then(function(r){return r.json();}).then(function(d){
+        if (d.found && !force) dupCard(d); else if (!d.found) dup.style.display='none';
+      }).catch(function(){});
+  }
+  function debounce(){ clearTimeout(chk); chk=setTimeout(liveCheck, 450); }
+  nameI.addEventListener('input', function(){ force=false; debounce(); });
+  phoneI.addEventListener('input', function(){ force=false; debounce(); });
   document.getElementById('qp-save').addEventListener('click', function(){
     err.textContent='';
     if (!nameI.value.trim() || !phoneI.value.trim()) { err.textContent='الاسم والموبايل مطلوبين'; return; }
@@ -104,11 +113,7 @@
     if (force) fd.append('force','1');
     fetch('/patients/quick', {method:'POST', body:fd}).then(function(r){return r.json();}).then(function(d){
       if (!d.ok) {
-        if (d.dup) {
-          dup.style.display='block';
-          dup.innerHTML = 'فيه مريضة بنفس الرقم: <b>'+d.name+'</b> — <a href="/patients/'+d.id+'" target="_blank">افتحي ملفها</a> أو <a href="#" id="qp-force2">سجلي مريضة تانية</a>';
-          document.getElementById('qp-force2').addEventListener('click', function(ev){ ev.preventDefault(); force=true; dup.style.display='none'; });
-        } else { err.textContent = d.error || 'حصل خطأ'; }
+        if (d.dup) { dupCard(d); } else { err.textContent = d.error || 'حصل خطأ'; }
         return;
       }
       // لو الصفحة فيها خانة اسم (حجز سريع) نكمّل بيها
@@ -129,7 +134,7 @@
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
       }
       dup.style.display='block';
-      dup.innerHTML = 'تم تسجيل <b>'+d.name+'</b> (ملف '+d.code+') — <a href="'+d.url+'">افتحي ملفها</a>';
+      dup.innerHTML = 'تم تسجيل <b>'+d.name+'</b> (ملف '+d.code+') — <a href="'+d.url+'">افتح الملف</a>';
     }).catch(function(){ err.textContent='حصل خطأ في الحفظ'; });
   });
 })();
