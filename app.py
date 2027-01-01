@@ -6065,16 +6065,96 @@ def patient_account_toggle(pid):
     return redirect(request.form.get('next') or ('/patients/%d' % pid))
 
 
+def _phone_digits(s):
+    return ''.join(ch for ch in (s or '') if ch.isdigit())
+
+
+def _norm_name(s):
+    """توحيد الاسم للمقارنة: مسافات زيادة + الهمزات والتاء المربوطة."""
+    s = ' '.join((s or '').split())
+    for a, b in (('أ', 'ا'), ('إ', 'ا'), ('آ', 'ا'), ('ى', 'ي'), ('ة', 'ه'), ('ؤ', 'و'), ('ئ', 'ي')):
+        s = s.replace(a, b)
+    return s
+
+
+def _last_visit_txt(pid):
+    r = q("SELECT date FROM appointments WHERE patient_id=? AND date<=? ORDER BY date DESC LIMIT 1",
+          (pid, DB.iso(DB.today())), one=True)
+    if not r or not r['date']:
+        return '—'
+    try:
+        return DB.day_ar(r['date'])
+    except Exception:
+        return r['date']
+
+
+def _name_pats(name):
+    """أنماط بحث للاسم الأول — بتغطي اختلاف الهمزات والتاء المربوطة."""
+    words = (name or '').split()
+    if not words:
+        return []
+    first = words[0]
+    norm = _norm_name(first)
+    forms = {first, norm}
+    for a, b in (('ه', 'ة'), ('ة', 'ه'), ('ا', 'أ'), ('ا', 'إ'), ('ى', 'ي'), ('ي', 'ى')):
+        if norm.endswith(a):
+            forms.add(norm[:-1] + b)
+        if norm.startswith(a):
+            forms.add(b + norm[1:])
+    return ['%' + f + '%' for f in forms if len(f) >= 2]
+
+
+def _dup_patient(name='', phone=''):
+    """بندوّر على ملف موجود: الموبايل الأول (بعد توحيد الأرقام) وبعده الاسم."""
+    num = _phone_digits(phone)
+    nm = _norm_name(name)
+    row = None
+    by = ''
+    if len(num) >= 7:
+        keys = sorted({num} | ({num[-9:]} if len(num) > 9 else set()))
+        conds = ' OR '.join(["REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'+','') LIKE ?"] * len(keys))
+        row = q('SELECT id, name, code, phone FROM patients WHERE ' + conds,
+                tuple('%' + k + '%' for k in keys), one=True)
+        if row:
+            by = 'phone'
+    if nm and len(nm) >= 5:
+        pats = _name_pats(name)
+        cand = []
+        if pats:
+            cand = q('SELECT id, name, code, phone FROM patients WHERE ' +
+                     ' OR '.join(['name LIKE ?'] * len(pats)) + ' LIMIT 300', tuple(pats))
+        best = None
+        for r in cand:
+            sn = _norm_name(r['name'])
+            if sn == nm or sn.startswith(nm) or nm.startswith(sn) or nm in sn:
+                best = r
+                break
+        if best:
+            if row and row['id'] == best['id']:
+                by = 'both'
+            elif not row:
+                row, by = best, 'name'
+    if not row:
+        return None
+    return {'id': row['id'], 'name': row['name'], 'code': row['code'], 'by': by,
+            'last': _last_visit_txt(row['id'])}
+
+
+def _dup_msg(d):
+    what = {'both': 'بنفس الاسم والموبايل', 'name': 'بنفس الاسم'}.get(d['by'], 'بنفس الموبايل')
+    return 'فيه ملف مسجل بالفعل %s: %s — رقم الملف %s — آخر زيارة: %s' % (
+        what, d['name'], d['code'], d['last'])
+
+
 @app.route('/patients/quick-check')
 def patient_quick_check():
-    """هل فيه مريضة بنفس الموبايل؟ (لتسجيل السريع)"""
-    num = ''.join(ch for ch in (request.args.get('phone') or '') if ch.isdigit())
-    if len(num) < 6:
+    """بحث سريع قبل التسجيل: الموبايل الأول وبعده الاسم."""
+    d = _dup_patient(request.args.get('name') or '', request.args.get('phone') or '')
+    if not d:
         return jsonify({'found': False})
-    row = q("SELECT id, name, code FROM patients WHERE REPLACE(REPLACE(phone,' ',''),'-','') LIKE ?",
-            ('%' + num + '%',), one=True)
-    return jsonify({'found': bool(row), 'id': row['id'] if row else 0,
-                    'name': row['name'] if row else '', 'code': row['code'] if row else ''})
+    return jsonify({'found': True, 'by': d['by'], 'id': d['id'], 'name': d['name'],
+                    'code': d['code'], 'last': d['last'], 'msg': _dup_msg(d),
+                    'url': '/patients/%d' % d['id']})
 
 
 @app.route('/patients/quick', methods=['POST'])
@@ -6085,11 +6165,12 @@ def patient_quick_new():
     phone = (f.get('phone') or '').strip()
     if not name or not phone:
         return jsonify({'ok': False, 'error': 'الاسم والموبايل مطلوبين'})
-    dup = q("SELECT id, name FROM patients WHERE REPLACE(REPLACE(phone,' ',''),'-','')=?",
-            (''.join(ch for ch in phone if ch.isdigit()),), one=True)
+    dup = _dup_patient(name, phone)
     if dup and not f.get('force'):
-        return jsonify({'ok': False, 'dup': True, 'id': dup['id'], 'name': dup['name'],
-                        'error': 'فيه مريضة بنفس الرقم: %s' % dup['name']})
+        return jsonify({'ok': False, 'dup': True, 'by': dup['by'], 'id': dup['id'],
+                        'name': dup['name'], 'code': dup['code'], 'last': dup['last'],
+                        'url': '/patients/%d' % dup['id'], 'msg': _dup_msg(dup),
+                        'error': _dup_msg(dup)})
     code = str(1000 + (q("SELECT COUNT(*) c FROM patients", one=True)['c'] or 0) + 1)
     pid = ex("""INSERT INTO patients(code,name,phone,age,birth_date,first_visit,category,allergies,notes,center_id,created_at,token,username,password_hash)
                 VALUES(?,?,?,?,?,?,?,?,?,1,?,?,?,?)""",
