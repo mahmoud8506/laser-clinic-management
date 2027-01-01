@@ -14,6 +14,17 @@
   .sheet h1,.sheet h2,.sheet h3{font-size:13px}
 }
 @media print{.noprint{display:none}.sheet{box-shadow:none;border:0;margin:0;padding:0}}
+.fpick{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;min-height:34px}
+.fpick input[type=file]{display:none}
+.fpick .fpbtn{flex:0 0 auto;background:#FBF1F4;border:1px solid #F1E1E7;color:#8A5A68;border-radius:8px;padding:5px 10px;font-size:11.5px;cursor:pointer}
+.fpick .fpnm{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px}
+.actrow .btn{min-height:38px;display:inline-flex;align-items:center;gap:6px}
+.actrow2 .mini{min-height:32px;display:inline-flex;align-items:center}
+.nxrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nxslots{display:flex;gap:6px;flex-wrap:wrap;min-height:34px;align-items:center}
+.nxslots .slot{border:1px solid #E6D3B8;background:#FFFDF8;color:#7A5A32;border-radius:11px;padding:7px 12px;font-size:12px;cursor:pointer}
+.nxslots .slot.on{background:#8A5A68;border-color:#8A5A68;color:#fff}
+.nxslots .closed{font-size:12px;color:#B03A3A}
 </style></head><body>
 {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}
 <div class="noprint" style="max-width:640px;margin:14px auto 0">
@@ -64,10 +75,12 @@
         <option value="followup" {{ 'selected' if (s.source or 'followup') != 'referral' }}>متابعة بالمركز</option>
         <option value="referral" {{ 'selected' if (s.source or '') == 'referral' }}>حالة محوّلة من طبيب</option>
       </select>
-      <select name="source_doctor" style="height:30px;border-radius:8px;border:1px solid var(--line);padding:0 6px;font-size:11px">
+      {% if ref_docs or s.source_doctor %}
+      <select name="source_doctor" aria-label="الطبيب المحوّل" style="height:30px;border-radius:8px;border:1px solid var(--line);padding:0 6px;font-size:11px">
         {% for r in ref_docs %}<option value="{{ r.name }}" {{ 'selected' if r.name == (s.source_doctor or ref_last) }}>{{ r.name }}</option>{% endfor %}
         {% if s.source_doctor and s.source_doctor not in ref_docs|map(attribute='name')|list %}<option value="{{ s.source_doctor }}" selected>{{ s.source_doctor }}</option>{% endif %}
       </select>
+      {% endif %}
       <input name="source_doctor_new" placeholder="طبيب جديد (اكتب الاسم مرة واحدة)"
              style="height:30px;border-radius:8px;border:1px solid var(--line);padding:0 8px;font-size:11px;flex:1 1 200px;min-width:0">
     </div>
@@ -253,20 +266,26 @@
       <div class="small" style="color:var(--green);font-weight:600">محجوز: {{ day_ar(nxt.date) }} الساعة {{ t12(nxt.time) }} مع {{ s.dname }}</div>
       <div class="tiny muted" style="margin-top:3px">لو محتاجة تغيير: من «المواعيد» أو صفحة المريضة.</div>
       {% elif can_book %}
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-        <select id="ivl" class="num" style="height:30px;border-radius:8px;border:1px solid var(--line);padding:0 6px;font-size:11px">
-          <option value="7">بعد أسبوع</option>
-          <option value="14">بعد أسبوعين</option>
-          <option value="21" selected>بعد 3 أسابيع</option>
-          <option value="30">بعد شهر</option>
-        </select>
-        <input type="date" form="nxtform" name="date" id="nxtDate" class="num" value="{{ next_iso }}"
-               style="height:30px;border-radius:8px;border:1px solid var(--line);padding:0 6px;font-size:11px">
-        <form id="nxtform" method="post" action="/sessions/{{ s.id }}/next" style="margin:0">
-          <button class="mini go">حجز الموعد القادم (أقرب ميعاد فاضي)</button>
-        </form>
-      </div>
-      <div class="tiny muted" style="margin-top:5px">التاريخ بيتحسب تلقائي من مدة الخدمة{% if svc and svc.next_days %} ({{ svc.next_days }} يوم لخدمة «{{ svc.name }}»){% endif %} — تقدري تعدليه قبل الحجز، وبيتحفظ في سجل الزيارة.</div>
+      <form id="nxtform" method="post" action="/sessions/{{ s.id }}/next" style="margin:0">
+        <div class="nxrow">
+          <div>
+            <label class="flabel">الطبيب</label>
+            <select name="doctor_id" id="nxtDoc" style="height:34px;border-radius:9px;border:1px solid var(--line);padding:0 8px;font-size:12px;width:100%">
+              {% for dd in next_docs %}<option value="{{ dd.id }}" {{ 'selected' if dd.id == next_doctor_id }}>{{ dd.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="flabel">اليوم</label>
+            <input type="date" name="date" id="nxtDate" class="num" value="{{ next_default_iso }}"
+                   style="height:34px;border-radius:9px;border:1px solid var(--line);padding:0 8px;font-size:12px;width:100%">
+          </div>
+        </div>
+        <label class="flabel" style="margin-top:8px">المواعيد الفاضية</label>
+        <div id="nxtSlots" class="nxslots"><span class="tiny muted">بنجيب المواعيد…</span></div>
+        <input type="hidden" name="time" id="nxtTime" value="">
+        <button class="btn sm go" id="nxtBtn" style="margin-top:8px" disabled>احجز الموعد القادم</button>
+      </form>
+      <div class="tiny muted" style="margin-top:5px">اليوم بيتحسب تلقائي من مدة الخدمة{% if svc and svc.next_days %} ({{ svc.next_days }} يوم لخدمة «{{ svc.name }}»){% endif %} — اختاري اليوم والسلوت الفاضي، والحجز بيتربط بالجلسة.</div>
       {% else %}
       <div class="tiny muted">لا يوجد موعد قادم متسجل.</div>
       {% endif %}
@@ -289,20 +308,22 @@
       {% endif %}
       <form method="post" action="/sessions/{{ s.id }}/photos" enctype="multipart/form-data"
             style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">
-        <div><label class="flabel">صورة قبل</label><input type="file" name="before" accept="image/*" style="font-size:10px"></div>
-        <div><label class="flabel">صورة بعد</label><input type="file" name="after" accept="image/*" style="font-size:10px"></div>
+        <div><label class="flabel">صورة قبل</label><label class="fpick"><input type="file" name="before" accept="image/*"><span class="fpbtn">اختر صورة</span><span class="fpnm">لم يتم اختيار ملف</span></label></div>
+        <div><label class="flabel">صورة بعد</label><label class="fpick"><input type="file" name="after" accept="image/*"><span class="fpbtn">اختر صورة</span><span class="fpnm">لم يتم اختيار ملف</span></label></div>
         <div style="flex:1;min-width:110px"><label class="flabel">ملاحظة</label><input name="note" placeholder="جلسة 3 · ليزر وجه"></div>
         <button class="btn sm ghost">حفظ الصور</button>
       </form>
     </div>
-    <div class="row noprint" style="gap:8px;margin-top:14px;flex-wrap:wrap">
+    <div class="row noprint actrow" style="gap:8px;margin-top:14px;flex-wrap:wrap">
       <button class="btn" type="submit">{{ ic('save',16,'stroke="#fff"') }} حفظ</button>
-      <a class="btn ghost" href="javascript:window.print()">{{ ic('print',15) }} طباعة</a>
-      <a class="btn ghost" href="/sessions/{{ s.id }}/report.pdf" target="_blank" rel="noopener">{{ ic('print',15) }} PDF</a>
+      <a class="btn ghost" href="javascript:window.print()">{{ ic('print',15) }} طباعة الجلسة</a>
+      <a class="btn ghost" href="/sessions/{{ s.id }}/report.pdf" target="_blank" rel="noopener">{{ ic('print',15) }} تحميل تقرير (PDF)</a>
       <a class="btn ghost" href="/sessions/{{ s.id }}/prescription.pdf?save=1" target="_blank" rel="noopener">{{ ic('print',15) }} طباعة الروشتة</a>
-      <a class="btn ghost" href="/sessions/{{ s.id }}/prescription.pdf?save=1" download="rosheta-{{ s.id }}.pdf">{{ ic('print',15) }} تحميل PDF</a>
-      <a class="btn ghost" href="/sessions/{{ s.id }}/prescription.pdf?copies=2&save=1" target="_blank" rel="noopener">{{ ic('print',15) }} نسختين على ورقة</a>
-      <a class="btn ghost" href="/sessions/{{ s.id }}/prescription.png">{{ ic('print',15) }} تحميل كصورة</a>
+      <a class="btn ghost" href="/sessions/{{ s.id }}/prescription.pdf?save=1" download="rosheta-{{ s.id }}.pdf">{{ ic('print',15) }} تحميل الروشتة (PDF)</a>
+    </div>
+    <div class="row noprint actrow2" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+      <a class="mini" href="/sessions/{{ s.id }}/prescription.pdf?copies=2&save=1" target="_blank" rel="noopener">نسختين على ورقة</a>
+      <a class="mini" href="/sessions/{{ s.id }}/prescription.png">تحميل كصورة</a>
       <a class="btn" href="{{ presc_wa }}" target="_blank" rel="noopener" style="background:var(--green);color:#fff">{{ ic('wa',16,'stroke="#fff"') }} واتس الروشتة</a>
       <a class="btn" href="{{ wa_link }}" target="_blank" style="background:var(--green)">{{ ic('wa',16,'stroke="#fff"') }}</a>
       <a class="btn gray" href="/appointments">رجوع</a>
@@ -402,4 +423,42 @@
 })();
 </script>
 <script>new QRCode(document.getElementById('qr'), {text: "{{ link }}", width: 110, height: 110, correctLevel: QRCode.CorrectLevel.M});</script>
+<script>
+(function(){
+  var doc=document.getElementById('nxtDoc'), day=document.getElementById('nxtDate'),
+      box=document.getElementById('nxtSlots'), hid=document.getElementById('nxtTime'),
+      btn=document.getElementById('nxtBtn');
+  if(!doc||!day||!box) return;
+  function load(){
+    box.innerHTML='<span class="tiny muted">بنجيب المواعيد…</span>';
+    hid.value=''; btn.disabled=true;
+    var u='/api/next-slots?doctor_id='+encodeURIComponent(doc.value)+'&date='+encodeURIComponent(day.value)+'&service_id={{ next_service_id }}';
+    fetch(u,{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
+      box.innerHTML='';
+      if(!j || !j.ok){ box.innerHTML='<span class="closed">'+(j&&j.msg?j.msg:'مش قادر أجيب المواعيد')+'</span>'; return; }
+      if(j.closed || !(j.slots||[]).length){
+        box.innerHTML='<span class="closed">'+(j.msg||'لا توجد مواعيد متاحة')+'</span>'; return;
+      }
+      (j.slots||[]).forEach(function(sl){
+        var b=document.createElement('button');
+        b.type='button'; b.className='slot'; b.textContent=sl.l; b.setAttribute('data-v',sl.v);
+        b.addEventListener('click', function(){
+          box.querySelectorAll('.slot').forEach(function(x){x.classList.remove('on');});
+          b.classList.add('on'); hid.value=sl.v; btn.disabled=false;
+        });
+        box.appendChild(b);
+      });
+    }).catch(function(){ box.innerHTML='<span class="closed">مش قادر أجيب المواعيد — جرّب تاني</span>'; });
+  }
+  doc.addEventListener('change', load); day.addEventListener('change', load);
+  load();
+})();
+</script>
+<script>
+document.querySelectorAll('.fpick').forEach(function(w){
+  var i=w.querySelector('input[type=file]'), b=w.querySelector('.fpbtn'), n=w.querySelector('.fpnm');
+  b.addEventListener('click', function(){ i.click(); });
+  i.addEventListener('change', function(){ n.textContent = (i.files && i.files[0]) ? i.files[0].name : 'لم يتم اختيار ملف'; });
+});
+</script>
 </body></html>

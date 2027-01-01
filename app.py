@@ -8237,6 +8237,31 @@ def session_record():
                            laser_fields=LASER_FIELDS,
                            services=q("SELECT * FROM services WHERE active=1 ORDER BY id"))
 
+@app.route('/api/next-slots')
+def api_next_slots():
+    """مواعيد فاضية لطبيبة في يوم — لاختيار الموعد القادم من صفحة الجلسة."""
+    role = (g.get('user') or {}).get('role')
+    if role not in ('manager', 'secretary', 'doctor'):
+        abort(403)
+    did = request.args.get('doctor_id', type=int)
+    day = (request.args.get('date') or '').strip() or DB.iso(DB.today())
+    sid = request.args.get('service_id', type=int)
+    if not did or not _iso_ok(day):
+        return jsonify({'ok': False, 'slots': [], 'closed': False, 'msg': 'اختاري الطبيبة واليوم'})
+    try:
+        closed = doctor_day_closed(did, day)
+    except Exception:
+        closed = False
+    sl = [] if closed else free_slots(did, day, sid, take=24)
+    msg = ''
+    if closed:
+        msg = 'الطبيبة مش متاحة في اليوم ده — اختاري يوم تاني'
+    elif not sl:
+        msg = 'لا توجد مواعيد فاضية في اليوم ده'
+    return jsonify({'ok': True, 'date': day, 'day_label': DB.day_ar(day), 'closed': closed,
+                    'slots': [{'v': t, 'l': DB.t12(t)} for t in sl], 'msg': msg})
+
+
 @app.route('/api/service_presc/<int:sid>')
 def api_service_presc(sid):
     """أدوية قالب الروشتة المرتبط بالخدمة — بتتملى في صفحة تسجيل الجلسة قبل الحفظ."""
@@ -9535,11 +9560,14 @@ def drug_suggestions(limit=80):
 @app.route('/sessions/<int:sid>/next', methods=['POST'])
 def session_next_book(sid):
     """يحجز الموعد القادم للمريضة على نفس الطبيبة والخدمة بأقرب ميعاد فاضي."""
-    if (g.get('user') or {}).get('role') not in ('manager', 'secretary'):
-        abort(403)
+    _role = (g.get('user') or {}).get('role')
     s = q("SELECT * FROM sessions WHERE id=?", (sid,), one=True)
     if not s:
         abort(404)
+    if _role == 'doctor' and (g.get('user') or {}).get('doctor_id') != s['doctor_id']:
+        abort(403)
+    if _role not in ('manager', 'secretary', 'doctor'):
+        abort(403)
     day = (request.form.get('date') or '').strip()
     if not _iso_ok(day):
         flash('اختاري تاريخ الموعد القادم', 'err')
@@ -9548,7 +9576,10 @@ def session_next_book(sid):
         flash('الموعد القادم محجوز بالفعل', 'err')
         return redirect('/sessions/%d/report' % sid)
     want = (request.form.get('time') or '').strip()
-    slots = free_slots(s['doctor_id'], day, s['service_id'], take=24)
+    _ndid = request.form.get('doctor_id', type=int) or s['doctor_id']
+    if not q("SELECT 1 FROM doctors WHERE id=? AND active=1", (_ndid,), one=True):
+        _ndid = s['doctor_id']
+    slots = free_slots(_ndid, day, s['service_id'], take=24)
     if want and want in slots:
         tt = want
     elif slots:
@@ -9560,11 +9591,11 @@ def session_next_book(sid):
     _pat = q("SELECT * FROM patients WHERE id=?", (s['patient_id'],), one=True)
     aid = ex("""INSERT INTO appointments(patient_id,doctor_id,service_id,date,time,status,price,notes,
                 created_at,channel,token,room_id) VALUES(?,?,?,?,?,'booked',?,?,?,?,?,?)""",
-             (s['patient_id'], s['doctor_id'], s['service_id'], day, tt,
+             (s['patient_id'], _ndid, s['service_id'], day, tt,
               (_svc['price'] if _svc else 0) or 0, 'موعد الجلسة القادمة',
               _now(), 'موعد قادم', _ptok(), (_svc['room_id'] if _svc else None)))
     ex("UPDATE sessions SET next_appt_id=?, next_visit_at=? WHERE id=?", (aid, day, sid))
-    _d = q("SELECT * FROM doctors WHERE id=?", (s['doctor_id'],), one=True)
+    _d = q("SELECT * FROM doctors WHERE id=?", (_ndid,), one=True)
     body = msg_render('package_next', {
         'patient_name': _pat['name'] if _pat else '', 'date': DB.day_ar(day), 'time': DB.t12(tt),
         'service': (_svc['name'] if _svc else ''), 'doctor': (_d['name'] if _d else '')})
@@ -9633,9 +9664,12 @@ def session_report(sid):
                                      'dur': (d['dur'] or '') or ''}
                                     for d in drugs_all()],
                            next_iso=(_nxt['date'] if _nxt else (s['next_visit_at'] or '')),
+                           next_default_iso=(_nxt['date'] if _nxt else (s['next_visit_at'] or DB.iso(DB.today() + datetime.timedelta(days=(svc['next_days'] if (svc and svc['next_days']) else 1))))),
                            sess_photos=q("SELECT * FROM patient_photos WHERE session_id=? ORDER BY id", (sid,)),
                            pat_phone=(pat['phone'] if pat else ''),
-                           can_book=(g.user['role'] in ('manager', 'secretary')))
+                           can_book=(g.user['role'] in ('manager', 'secretary', 'doctor')),
+                           next_docs=q("SELECT id, name FROM doctors WHERE active=1 ORDER BY id"),
+                           next_service_id=s['service_id'], next_doctor_id=s['doctor_id'])
 
 def _wa_session_text(sid):
     """نص واتساب جاهز للمريضة: الروشتة والتعليمات بعد الجلسة."""

@@ -30,7 +30,7 @@ import androidx.appcompat.app.AppCompatActivity
  * - بيفتح آخر صفحة كان عليها (أو الصفحة الرئيسية أول مرة).
  * - زرار الرجوع بيرجع في صفحات الموقع، ولو مفيش صفحة قبل كده بيقفل التطبيق.
  * - رفع الصور من الموقع شغّال (اختيار صورة/كاميرا).
- * - طريقة مخفية لتغيير العنوان: ضغطة طويلة على الركن الأعلى الشمال (منطقة 56dp).
+ * - طريقة مخفية لتغيير العنوان: ضغطة طويلة على وسط الشريط العلوي (منطقة 56dp) — بعيد عن زر القائمة ☰.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -59,11 +59,12 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
-        // منطقة مخفية (56dp) في الركن: ضغطة طويلة = تغيير عنوان الموقع.
+        // منطقة مخفية (56dp) في وسط الشريط العلوي: ضغطة طويلة = تغيير عنوان الموقع.
+        // مهم: كانت في الركن الأعلى (START) وده كان فوق زر ☰ بالظبط فكان بيمنع أي ضغطة عليه.
         val hotspot = View(this)
-        val hs = (56 * resources.displayMetrics.density).toInt()
+        val hs = (56 * resources.displayMetrics).toInt()
         val hp = FrameLayout.LayoutParams(hs, hs)
-        hp.gravity = Gravity.TOP or Gravity.START
+        hp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         root.addView(hotspot, hp)
         hotspot.setOnLongClickListener {
             showAddressDialog()

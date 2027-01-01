@@ -38,6 +38,13 @@
           white-space:nowrap;flex:1;min-width:0;scroll-behavior:smooth}
 .stscroll::-webkit-scrollbar{display:none}
 .stscroll .pill{flex:none}
+.stwrap{overflow:hidden;max-width:100%}
+.detchev svg{transition:transform .18s}
+.detchev[aria-expanded="true"] svg{transform:rotate(180deg)}
+.detchev{width:32px!important;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center}
+.iconmini{width:32px;height:30px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.stwrap .stall{flex:0 0 auto;order:-1}
+.stscroll{overscroll-behavior-x:contain;scroll-behavior:auto}
 .starrow{width:28px;height:28px;border-radius:9px;border:1px solid var(--line);background:#fff;
          color:var(--ink2);display:none;place-items:center;cursor:pointer;padding:0;flex:none}
 .starrow svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -68,12 +75,13 @@
   .content table.aptbl.cardable tr.crow td.c-time{grid-column:2!important;grid-row:1!important;
       justify-self:end!important;white-space:nowrap;font-size:13.5px;font-weight:700;color:var(--rose-d)}
   .content table.aptbl.cardable tr.crow td.c-svc{grid-column:1/-1!important;font-size:11.5px;color:var(--ink2)}
-  .content table.aptbl.cardable tr.crow td.c-doc{grid-column:1/-1!important;font-size:11px;color:var(--muted)}
+  .content table.aptbl.cardable tr.crow td.c-doc{grid-column:1/-1!important;font-size:11px;color:var(--ink2)}
+  .content table.aptbl.cardable tr.crow td.c-doc::before{content:'الطبيبة: ';display:inline!important;color:var(--muted)!important}
   .content table.aptbl.cardable tr.crow td.c-day{grid-column:1/-1!important;font-size:11px;
       color:var(--rose-d);font-weight:600}
   .content table.aptbl.cardable tr.crow td.c-room{grid-column:1/-1!important;margin-top:4px!important}
   .content table.aptbl.cardable tr.crow td.c-room select{width:100%!important;height:32px!important;font-size:11.5px!important}
-  .croomlbl{display:block;font-size:9.5px;color:var(--muted);margin-bottom:3px}
+  .croomlbl{display:none!important}
   .content table.aptbl.cardable tr.crow td.c-src{display:none!important}
   .content table.aptbl.cardable tr.crow td.c-st{grid-column:1!important;align-self:center!important;margin-top:6px!important}
   .content table.aptbl.cardable tr.crow td.c-act{grid-column:2!important;justify-self:end!important;margin-top:6px!important}
@@ -305,8 +313,8 @@ tr.detrow .kv{display:inline-block;margin:0 0 4px 14px}
   <div class="stwrap">
     <button type="button" class="starrow" data-dir="1" aria-label="التالي">
       <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <a class="pill stall {{ 'on' if not st }}" href="/appointments?tab={{ tab }}">الكل {{ total_n }}</a>
     <div class="stscroll">
-      <a class="pill {{ 'on' if not st }}" href="/appointments?tab={{ tab }}">الكل {{ total_n }}</a>
       {% for k, lbl in st_list %}
       <a class="pill {{ 'on' if st == k }}" href="/appointments?tab={{ tab }}&st={{ k }}">{{ lbl }} {{ st_counts[k] }}</a>
       {% endfor %}
@@ -353,7 +361,7 @@ tr.detrow .kv{display:inline-block;margin:0 0 4px 14px}
         {% elif a.status == 'arrived' %}<a class="mini go" href="/sessions/{{ a.id }}">الجلسة</a>
         {% elif a.status == 'in_session' %}<a class="mini go" href="/sessions/{{ a.id }}">تحصيل</a>
         {% else %}<a class="mini" href="/sessions/{{ a.id }}/report">تقرير</a>{% endif %}
-        <button type="button" class="mini det" aria-expanded="false">تفاصيل</button>
+        <button type="button" class="mini det detchev" aria-expanded="false" aria-label="تفاصيل الموعد" title="تفاصيل الموعد"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
       </td>
     </tr>
     <tr class="detrow" hidden>
@@ -370,7 +378,7 @@ tr.detrow .kv{display:inline-block;margin:0 0 4px 14px}
           <a class="mini" href="/patients/{{ a.patient_id }}">ملف المريضة</a>
           {% if a.wa_link %}<a class="mini" target="_blank" rel="noopener" href="{{ a.wa_link }}">واتساب</a>{% endif %}
           <a class="mini" href="/sessions/{{ a.id }}/report">تقرير الجلسة</a>
-          <a class="mini" href="/appointments/{{ a.id }}">تعديل الموعد</a>
+          <a class="mini iconmini" href="/appointments/{{ a.id }}" aria-label="تعديل الموعد" title="تعديل الموعد">{{ ic('edit',15) }}</a>
         </div>
       </td>
     </tr>
@@ -447,7 +455,6 @@ tr.detrow .kv{display:inline-block;margin:0 0 4px 14px}
       if (d && d.classList.contains('detrow')){
         d.hidden = !d.hidden;
         t.setAttribute('aria-expanded', d.hidden ? 'false' : 'true');
-        t.textContent = d.hidden ? 'تفاصيل' : 'إخفاء';
       } return; }
     var f = e.target.closest('#apDocs [data-fdoc]');
     if (f){ e.preventDefault(); var p1 = panel(); if (!p1) return;
@@ -458,6 +465,29 @@ tr.detrow .kv{display:inline-block;margin:0 0 4px 14px}
       p2.setAttribute('data-st', m2 ? m2[1] : ''); applyFilters(); return; }
   }, false);
   applyFilters();
+  window.__apApply = applyFilters;
+  document.addEventListener('apfilter', applyFilters);
+})();
+</script>
+<script>
+(function(){
+  function reset(){ document.querySelectorAll('.stscroll,.fchips,.chips,.pills').forEach(function(el){
+    try{ el.scrollLeft = 0; }catch(e){}
+  }); }
+  window.addEventListener('load', reset);
+  document.addEventListener('DOMContentLoaded', reset);
+  // «الكل» ثابت بره الشريط — يفلتر فورًا من غير إعادة تحميل
+  var all = document.querySelector('.stwrap .stall');
+  if (all) all.addEventListener('click', function(ev){
+    ev.preventDefault();
+    var p = document.getElementById('apPanel');
+    if (p){ p.setAttribute('data-st','');
+      document.querySelectorAll('.stwrap .pill').forEach(function(x){ x.classList.remove('on'); });
+      all.classList.add('on');
+      if (typeof window.__apApply === 'function') window.__apApply();
+      else document.dispatchEvent(new Event('apfilter'));
+    }
+  });
 })();
 </script>
 {% include '_quick_patient.html' %}
