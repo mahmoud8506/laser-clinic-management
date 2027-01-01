@@ -33,7 +33,7 @@
           <td class="num">{{ fmt(s.price) }}</td>
           <td>{% if s.active %}<span class="badge b-done"><i></i>شغالة</span>{% else %}<span class="badge b-cancel"><i></i>موقوفة</span>{% endif %}</td></tr>
         {% endfor %}
-        {% if not r.svcs %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">مفيش خدمات في القسم ده</td></tr>{% endif %}
+        {% if not r.svcs %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">لا توجد خدمات في القسم ده</td></tr>{% endif %}
         </tbody>
       </table>
       </div>
@@ -60,7 +60,7 @@
       </details>
     </div>
     {% endfor %}
-    {% if not rows %}<div class="panel"><div style="padding:18px" class="small muted">مفيش أقسام لسه</div></div>{% endif %}
+    {% if not rows %}<div class="panel"><div style="padding:18px" class="small muted">لا توجد أقسام لسه</div></div>{% endif %}
   </div>
   <div>
     <div class="panel" id="newdept">

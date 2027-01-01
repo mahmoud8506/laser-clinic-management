@@ -110,7 +110,7 @@
     <div class="ph"><div><div class="t">القاعات</div><div class="s">{{ rooms|length }} قاعة بتستخدمها في خدماتها</div></div></div>
     <div style="padding:12px 16px;display:flex;gap:6px;flex-wrap:wrap">
       {% for r in rooms %}<span class="pill on">{{ r.name }}</span>{% endfor %}
-      {% if not rooms %}<span class="small muted">مفيش قاعة مرتبطة بخدماتها — تتحدد من صفحة الغرف/القاعات</span>{% endif %}
+      {% if not rooms %}<span class="small muted">لا يوجد قاعة مرتبطة بخدماتها — تتحدد من صفحة الغرف/القاعات</span>{% endif %}
     </div>
   </div>
 
@@ -120,7 +120,7 @@
       {% if is_mgr %}<button class="btn ghost sm" type="button" data-edit="svcEdit" data-edit-label="تعديل">تعديل</button>{% endif %}</div>
     <div class="chips" style="padding:10px 16px 0">
       {% for s in svc_list %}<span class="pill on">{{ s.name }}</span>{% endfor %}
-      {% if not svc_list %}<span class="small muted">مفيش خدمات مختارة — تتحدد من تحت</span>{% endif %}
+      {% if not svc_list %}<span class="small muted">لا توجد خدمات مختارة — تتحدد من تحت</span>{% endif %}
     </div>
     <table class="tbl">
       <thead><tr><th>الخدمة</th><th>القسم</th><th>المدة</th>{% if is_mgr %}<th>السعر</th><th>القاعة</th>{% endif %}</tr></thead>
@@ -130,7 +130,7 @@
         <td class="num">{{ s.minutes }} د</td>
         {% if is_mgr %}<td class="num">{{ fmt(s.price) }} {{ currency }}</td><td class="small">{{ s.rname or '—' }}</td>{% endif %}</tr>
       {% endfor %}
-      {% if not svc_list %}<tr><td colspan="{{ 5 if is_mgr else 3 }}" class="small muted" style="text-align:center;padding:14px">مفيش خدمات مرتبطة بيها</td></tr>{% endif %}
+      {% if not svc_list %}<tr><td colspan="{{ 5 if is_mgr else 3 }}" class="small muted" style="text-align:center;padding:14px">لا توجد خدمات مرتبطة بيها</td></tr>{% endif %}
       </tbody>
     </table>
     {% if is_mgr %}
@@ -166,7 +166,7 @@
         <td class="small">{{ a.sname }}</td><td class="small">{{ a.rname or '—' }}</td>
         <td>{{ badge(a.status) }}</td></tr>
       {% endfor %}
-      {% if not today_rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:16px">مفيش مواعيد اليوم</td></tr>{% endif %}
+      {% if not today_rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:16px">لا توجد مواعيد اليوم</td></tr>{% endif %}
       </tbody>
     </table>
   </div>
@@ -182,7 +182,7 @@
         <td class="tname" style="font-size:11.5px">{{ a.pname }}{{ wa_icon(a.pphone, a.pname) }}</td>
         <td class="small">{{ a.sname }}</td><td class="small">{{ a.rname or '—' }}</td></tr>
       {% endfor %}
-      {% if not up_rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:16px">مفيش مواعيد جاية</td></tr>{% endif %}
+      {% if not up_rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:16px">لا توجد مواعيد جاية</td></tr>{% endif %}
       </tbody>
     </table>
   </div>
@@ -200,7 +200,7 @@
         {% if is_mgr %}{% set _cons = (s.items_charge or 0) or (s.items_cost or 0) %}<td class="num">{{ fmt((s.price or 0) - (s.discount or 0) + (s.items_charge or 0)) }}</td><td class="num muted">{{ fmt(_cons) }}</td>{% endif %}
         <td class="small muted">{{ (s.notes or s.report or '—')[:60] }}</td></tr>
       {% endfor %}
-      {% if not hist %}<tr><td colspan="{{ 6 if is_mgr else 4 }}" class="small muted" style="text-align:center;padding:16px">مفيش جلسات مسجلة</td></tr>{% endif %}
+      {% if not hist %}<tr><td colspan="{{ 6 if is_mgr else 4 }}" class="small muted" style="text-align:center;padding:16px">لا توجد جلسات مسجلة</td></tr>{% endif %}
       </tbody>
     </table>
   </div>
@@ -216,7 +216,7 @@
         {% for k, l in rate_fields %}<td class="num">{{ r[k] }}</td>{% endfor %}
         <td class="small muted">{{ r.note or '—' }}</td></tr>
       {% endfor %}
-      {% if not rate_rows %}<tr><td colspan="8" class="small muted" style="text-align:center;padding:16px">مفيش تقييمات لسه</td></tr>{% endif %}
+      {% if not rate_rows %}<tr><td colspan="8" class="small muted" style="text-align:center;padding:16px">لا توجد تقييمات لسه</td></tr>{% endif %}
       </tbody>
     </table>
   </div>
@@ -265,7 +265,7 @@
           <input type="hidden" name="act" value="out">
           <button class="mini">تسجيل انصراف</button>
         </form>
-        {% elif not perf.att.has_user %}<span class="tiny muted">مفيش حساب مستخدم للطبيبة — من الإعدادات › الموظفون</span>
+        {% elif not perf.att.has_user %}<span class="tiny muted">لا يوجد حساب مستخدم للطبيبة — من الإعدادات › الموظفون</span>
         {% else %}<span class="tiny muted">الحضور بيتسجل من السكرتيرة</span>{% endif %}
       </div>
     </div>
@@ -298,8 +298,8 @@
         <label class="small" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap">
           <input type="checkbox" name="names" value="1" style="width:14px;height:14px"> إظهار اسم المريضة
         </label>
-        <button class="btn sm" type="submit" formaction="/doctors/{{ d.id }}/dues.pdf">تقرير الإدارة PDF</button>
-        <button class="btn ghost sm" type="submit" formaction="/doctors/{{ d.id }}/mydues.pdf">تقرير الطبيبة PDF</button>
+        <button class="btn sm" type="submit" formaction="/doctors/{{ d.id }}/dues.pdf">تقرير الإدارة (PDF)</button>
+        <button class="btn ghost sm" type="submit" formaction="/doctors/{{ d.id }}/mydues.pdf">تقرير الطبيبة (PDF)</button>
       </form></div>
     <div class="kpis" style="padding:12px 16px;gap:10px">
       <div class="stat" style="padding:9px 10px"><div class="lbl">عدد الجلسات</div><div class="stat-n num" style="font-size:16px">{{ st.sessions }}</div></div>
@@ -339,7 +339,7 @@
       <tr><td class="small num">{{ h.ts[:10] }}</td><td class="small">{{ h.period_label or '—' }}</td>
         <td class="num">{{ h.n_sessions or 0 }}</td>
         <td class="num">{{ fmt(h.amount) }} {{ currency }}</td>
-        <td><a class="mini" href="/dues/handover/{{ h.id }}.pdf">PDF</a></td></tr>
+        <td><a class="mini" href="/dues/handover/{{ h.id }}.pdf">تنزيل (PDF)</a></td></tr>
       {% endfor %}
       </tbody>
     </table>

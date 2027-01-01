@@ -12,8 +12,8 @@
         <input type="date" name="to" value="{{ to }}" class="num" style="height:28px;border-radius:8px;border:1px solid var(--line);padding:0 6px;font-size:11px">
         <button class="mini">مدى</button>
       </form>
-      <a class="mini" href="/reports/drugs.xlsx?p={{ p }}&from={{ frm }}&to={{ to }}">Excel</a>
-      <a class="mini" href="/reports/drugs.pdf?p={{ p }}&from={{ frm }}&to={{ to }}" target="_blank" rel="noopener">PDF</a>
+      <a class="mini" href="/reports/drugs.xlsx?p={{ p }}&from={{ frm }}&to={{ to }}">تنزيل (Excel)</a>
+      <a class="mini" href="/reports/drugs.pdf?p={{ p }}&from={{ frm }}&to={{ to }}" target="_blank" rel="noopener">تنزيل (PDF)</a>
       <a class="mini" href="/drugs">الأدوية</a>
     </div></div>
   <div class="tblwrap"><table class="tbl">
@@ -28,7 +28,7 @@
       <td class="small num">{% if r.stock_qty is not none %}<span {% if r.low %}style="color:var(--red);font-weight:700"{% endif %}>{{ '%g'|format(r.stock_qty) }} {{ r.stock_unit or '' }}</span>{% if r.low %} <span class="tiny" style="color:var(--red)">{{ ic('alert',14) }}</span>{% endif %}{% else %}<span class="tiny muted">—</span>{% endif %}</td>
       <td class="small num">{% if r.stock_cost is not none %}{{ fmt(r.stock_cost) }}{% else %}—{% endif %}</td></tr>
     {% endfor %}
-    {% if not d.rows %}<tr><td colspan="7" class="small muted" style="text-align:center;padding:14px">مفيش أدوية اتكتبت في الفترة دي</td></tr>{% endif %}
+    {% if not d.rows %}<tr><td colspan="7" class="small muted" style="text-align:center;padding:14px">لا توجد أدوية اتكتبت في الفترة دي</td></tr>{% endif %}
     </tbody></table></div>
 </div>
 {% endblock %}

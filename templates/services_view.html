@@ -95,7 +95,7 @@
               {% endfor %}
               <div class="itotal">إجمالي تكلفة الجلسة: {{ fmt(s['cost']) }} {{ currency }}</div>
             </div>
-          {% else %}<span class="tiny muted">مفيش أصناف مربوطة</span>{% endif %}
+          {% else %}<span class="tiny muted">لا توجد أصناف مربوطة</span>{% endif %}
         </td>
         <td><div class="row" style="gap:4px;flex-wrap:wrap">
           <a class="mini" href="/services/{{ s.id }}">عرض / تعديل</a>
@@ -106,7 +106,7 @@
           {% if s.tpl %}
           <a class="mini" href="/services/{{ s.id }}" title="{{ s.tpl.name }}">{{ s.tpl.name }}</a>
           <div class="tiny muted">{{ s.tpl_drugs|length }} دوا{% if s.tpl_drugs %} · {{ s.tpl_drugs[0].name }}{% if s.tpl_drugs|length > 1 %} +{{ s.tpl_drugs|length - 1 }}{% endif %}{% endif %}</div>
-          {% else %}<span class="tiny muted" title="اختار القالب من صفحة الخدمة">مفيش قالب</span>{% endif %}
+          {% else %}<span class="tiny muted" title="اختار القالب من صفحة الخدمة">لا يوجد قالب</span>{% endif %}
         </td></tr>
       {% if s.hist %}
       <tr><td colspan="{{ 8 if user.role == 'manager' else 6 }}" style="padding:0 8px 8px">

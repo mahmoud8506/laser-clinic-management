@@ -87,7 +87,7 @@
   <div id="docPanel" style="display:none"></div>
   {% if not doc_cards %}
   <div class="card pad" style="text-align:center">
-    <div class="small muted">مفيش طبيبات عندها مواعيد فاضية في اليوم ده.</div>
+    <div class="small muted">لا يوجد طبيبات عندها مواعيد فاضية في اليوم ده.</div>
     <a class="btn ghost" href="/booking?mode=doctor" style="margin-top:10px">جرّبي يوم تاني</a>
   </div>
   {% endif %}
@@ -105,7 +105,7 @@
         <a class="dept-chip js-dept {{ 'on' if not dept_sel }}" data-dept="" href="/booking">الكل</a>
         {% for d in depts %}<a class="dept-chip js-dept {{ 'on' if dept_sel == d.id }}" data-dept="{{ d.id }}" href="/booking?dept={{ d.id }}">{{ d.name }}</a>{% endfor %}
       </div>
-      {% set _nd = doc_svcs|length %}<div class="tiny muted js-count" style="margin:-4px 0 8px">{% if _nd == 0 %}مفيش خدمات في القسم ده{% elif _nd == 1 %}خدمة واحدة متاحة{% elif _nd == 2 %}خدمتان متاحتان{% elif _nd <= 10 %}{{ _nd }} خدمات متاحة{% else %}{{ _nd }} خدمة متاحة{% endif %}</div>
+      {% set _nd = doc_svcs|length %}<div class="tiny muted js-count" style="margin:-4px 0 8px">{% if _nd == 0 %}لا توجد خدمات في القسم ده{% elif _nd == 1 %}خدمة واحدة متاحة{% elif _nd == 2 %}خدمتان متاحتان{% elif _nd <= 10 %}{{ _nd }} خدمات متاحة{% else %}{{ _nd }} خدمة متاحة{% endif %}</div>
       {% for s in doc_svcs %}
       <label class="svc" data-dept="{{ s.department_id or '' }}">
         <input type="radio" name="service_id" value="{{ s.id }}" {% if (sid_sel and sid_sel==s.id) or (not sid_sel and loop.first) %}checked{% endif %} >
@@ -129,9 +129,9 @@
             <span class="num" style="font-size:10.5px">{{ t12(s) }}</span></label>{% endfor %}
         </div>
         {% endfor %}
-        {% if closed_day %}<div class="tiny muted">الطبيبة مش بتفتح يوم {{ day_ar(sel_day) }} — اختاري يوم تاني.</div>{% elif not doc_groups %}<div class="tiny muted">مفيش مواعيد فاضية في اليوم ده — جرّبي يوم تاني.</div>{% endif %}
+        {% if closed_day %}<div class="tiny muted">الطبيبة مش بتفتح يوم {{ day_ar(sel_day) }} — اختاري يوم تاني.</div>{% elif not doc_groups %}<div class="tiny muted">لا توجد مواعيد فاضية في اليوم ده — جرّبي يوم تاني.</div>{% endif %}
       </div>
-      {% if not closed_day and not doc_slots %}<div class="tiny muted">مفيش مواعيد فاضية في اليوم ده — جرّبي يوم تاني.</div>{% endif %}
+      {% if not closed_day and not doc_slots %}<div class="tiny muted">لا توجد مواعيد فاضية في اليوم ده — جرّبي يوم تاني.</div>{% endif %}
     </div>
     <div class="card pad" style="margin-bottom:12px">
       <div class="kufi" style="font-size:12.5px;margin-bottom:8px">3 · التأكيد</div>
@@ -149,7 +149,7 @@
   <div class="card pad" style="margin-bottom:12px;display:flex;align-items:center;gap:10px">
     <span style="width:34px;height:34px;border-radius:11px;background:var(--rose-l);color:var(--rose-d);display:grid;place-items:center">{{ ic('gift',18) }}</span>
     <div style="flex:1"><div class="tname" style="font-size:11.5px">العروض</div>
-      <div class="tsub">{% if offers %}{{ offers|length }} عرض شغال دلوقتي{% else %}مفيش عروض حالياً{% endif %}</div></div>
+      <div class="tsub">{% if offers %}{{ offers|length }} عرض شغال دلوقتي{% else %}لا توجد عروض حالياً{% endif %}</div></div>
     {% if offers %}<span class="badge b-done"><i></i>{{ offers|length }}</span>{% endif %}
   </div>
   <div class="card pad" style="margin-bottom:12px">
@@ -158,7 +158,7 @@
       <a class="dept-chip js-dept {{ 'on' if not dept_sel }}" data-dept="" href="/booking">الكل</a>
       {% for d in depts %}<a class="dept-chip js-dept {{ 'on' if dept_sel == d.id }}" data-dept="{{ d.id }}" href="/booking?dept={{ d.id }}">{{ d.name }}</a>{% endfor %}
     </div>
-    {% set _ns = services|length %}<div class="tiny muted js-count" style="margin:-4px 0 8px">{% if _ns == 0 %}مفيش خدمات في القسم ده{% elif _ns == 1 %}خدمة واحدة متاحة{% elif _ns == 2 %}خدمتان متاحتان{% elif _ns <= 10 %}{{ _ns }} خدمات متاحة{% else %}{{ _ns }} خدمة متاحة{% endif %}</div>
+    {% set _ns = services|length %}<div class="tiny muted js-count" style="margin:-4px 0 8px">{% if _ns == 0 %}لا توجد خدمات في القسم ده{% elif _ns == 1 %}خدمة واحدة متاحة{% elif _ns == 2 %}خدمتان متاحتان{% elif _ns <= 10 %}{{ _ns }} خدمات متاحة{% else %}{{ _ns }} خدمة متاحة{% endif %}</div>
     {% for s in services %}
     <label class="svc" data-dept="{{ s.department_id or '' }}">
       <input type="radio" name="service_id" value="{{ s.id }}" {% if loop.first %}checked{% endif %} >
@@ -216,7 +216,7 @@
   function el(id){ return document.getElementById(id); }
   function val(name, root){ var n=(root||document).querySelector('[name="'+name+'"]:checked')||(root||document).querySelector('[name="'+name+'"]'); return n?n.value:''; }
   function slotsHTML(slots){
-    if(!slots || !slots.length) return '<div class="tiny muted" style="grid-column:1/-1">مفيش مواعيد فاضية في اليوم ده — جرّبي يوم تاني.</div>';
+    if(!slots || !slots.length) return '<div class="tiny muted" style="grid-column:1/-1">لا توجد مواعيد فاضية في اليوم ده — جرّبي يوم تاني.</div>';
     return slots.map(function(s,i){
       return '<label class="slot" style="height:34px;display:grid;place-items:center;cursor:pointer">'+
         '<input type="radio" name="time" value="'+s.v+'"'+(i===0?' checked':'')+' style="display:none">'+
@@ -232,7 +232,7 @@
       out += (g.label? '<div class="tiny muted" style="margin:6px 0 4px">'+g.label+'</div>' : '') +
         '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">'+slotsHTML(g.slots)+'</div>';
     });
-    return any ? out : '<div class="tiny muted">مفيش مواعيد فاضية في اليوم ده — جرّبي يوم تاني.</div>';
+    return any ? out : '<div class="tiny muted">لا توجد مواعيد فاضية في اليوم ده — جرّبي يوم تاني.</div>';
   }
   function get(params, cb){
     var qs=Object.keys(params).map(function(k){return k+'='+encodeURIComponent(params[k]==null?'':params[k]);}).join('&');
@@ -336,7 +336,7 @@
   if(f1) forms.push(f1); if(f2) forms.push(f2);
   if(!forms.length) return;
   function countText(n){
-    if(n === 0) return 'مفيش خدمات في القسم ده';
+    if(n === 0) return 'لا توجد خدمات في القسم ده';
     if(n === 1) return 'خدمة واحدة متاحة';
     if(n === 2) return 'خدمتان متاحتان';
     if(n <= 10) return n + ' خدمات متاحة';

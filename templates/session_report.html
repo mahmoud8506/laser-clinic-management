@@ -176,14 +176,14 @@
         </div>
         {% endfor %}
       </div>
-      {% else %}<div class="tiny muted" style="margin-top:8px">مفيش أدوية مضافة للجلسة دي.</div>{% endif %}
+      {% else %}<div class="tiny muted" style="margin-top:8px">لا توجد أدوية مضافة لهذه الجلسة.</div>{% endif %}
 
     <div style="margin-top:12px;border-top:1px solid var(--line2);padding-top:10px">
       <div class="spread" style="align-items:center;gap:8px;flex-wrap:wrap">
         <div class="flabel" style="margin:0">الروشتة{% if presc_no %} <span class="tiny muted">· رقم {{ presc_no }}</span>{% endif %}</div>
         <div class="row noprint" style="gap:6px;flex-wrap:wrap">
           <a class="btn sm" href="/sessions/{{ s.id }}/prescription.pdf?save=1" target="_blank" rel="noopener">طباعة الروشتة</a>
-          <a class="mini" href="/sessions/{{ s.id }}/prescription.pdf?lang=en" target="_blank" rel="noopener">English</a>
+          <a class="mini" href="/sessions/{{ s.id }}/prescription.pdf?lang=en" target="_blank" rel="noopener">نسخة إنجليزية</a>
           {% if presc_wa %}<a class="mini" href="{{ presc_wa }}" target="_blank" rel="noopener" title="واتساب" aria-label="واتساب"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;fill:#25D366"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm4.52 12.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.13-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg></a>{% endif %}
         </div>
       </div>
@@ -199,7 +199,7 @@
         </tbody>
       </table>
       {% else %}
-      <div class="tiny muted" style="margin-top:6px">مفيش أدوية — ضيف من قسم «العلاج / الأدوية» فوق، والروشتة هتتطبع بيهم.</div>
+      <div class="tiny muted" style="margin-top:6px">لا توجد أدوية — ضيف من قسم «العلاج / الأدوية» فوق، والروشتة هتتطبع بيهم.</div>
       {% endif %}
     </div>
     </div>
@@ -255,7 +255,7 @@
       </div>
       <div class="tiny muted" style="margin-top:5px">التاريخ بيتحسب تلقائي من مدة الخدمة{% if svc and svc.next_days %} ({{ svc.next_days }} يوم لخدمة «{{ svc.name }}»){% endif %} — تقدري تعدليه قبل الحجز، وبيتحفظ في سجل الزيارة.</div>
       {% else %}
-      <div class="tiny muted">مفيش موعد قادم متسجل.</div>
+      <div class="tiny muted">لا يوجد موعد قادم متسجل.</div>
       {% endif %}
     </div>
     <div class="noprint" style="margin-top:14px;border-top:1px dashed var(--line);padding-top:12px" id="photos">

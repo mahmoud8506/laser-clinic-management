@@ -14,7 +14,7 @@
       <td class="num">{{ fmt(r.due) }}</td>
       <td><a class="mini" href="/ref-doctors/{{ r.id }}/report">تقرير</a></td></tr>
     {% endfor %}
-    {% if not rows %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">مفيش أطباء محوّلين مسجلين</td></tr>{% endif %}
+    {% if not rows %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">لا يوجد أطباء محوّلين مسجلين</td></tr>{% endif %}
     </tbody></table></div>
 </div>
 {% endblock %}

@@ -27,7 +27,7 @@
     {% for l in logs %}
     <tr><td class="small num">{{ ar_ts(l.ts) }}</td><td class="small ltr">{{ l.ip or '—' }}</td></tr>
     {% endfor %}
-    {% if not logs %}<tr><td colspan="2" class="small muted" style="text-align:center;padding:14px">مفيش مرات دخول مسجلة</td></tr>{% endif %}
+    {% if not logs %}<tr><td colspan="2" class="small muted" style="text-align:center;padding:14px">لا يوجد مرات دخول مسجلة</td></tr>{% endif %}
     </tbody>
   </table>
 </div>
@@ -53,7 +53,7 @@
       <td class="small">{{ w.detail or '—' }}</td>
       <td class="tiny muted ltr">{{ w.ip or '—' }}</td></tr>
     {% endfor %}
-    {% if not work %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">مفيش عمليات في الفترة دي</td></tr>{% endif %}
+    {% if not work %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">لا يوجد عمليات في الفترة دي</td></tr>{% endif %}
     </tbody>
   </table>
 </div>
@@ -62,7 +62,7 @@
     <div class="s">{{ fmt(u.salary or 0) }} {{ currency }} · يوم الاستلام {{ u.salary_day or 1 }} من الشهر</div></div>
     <div class="row" style="gap:6px">
       <a class="mini" href="/hr/{{ u.id }}/payslip.pdf">كشف PDF</a>
-      <a class="mini" href="/hr/{{ u.id }}/payslip.xlsx">Excel</a></div></div>
+      <a class="mini" href="/hr/{{ u.id }}/payslip.xlsx">تنزيل (Excel)</a></div></div>
   <div style="padding:12px 16px">
     <form method="post" action="/hr/{{ u.id }}/salary" class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
       <div><label class="flabel">المرتب</label><input name="salary" class="num" value="{{ u.salary or 0 }}" style="width:110px"></div>
@@ -76,7 +76,7 @@
 </div>
 
 <div class="rsec">
-  <div class="ph"><div><div class="t">ساعات العمل</div><div class="s">{% if u_days %}{{ u_days|length }} أيام · {{ '%g'|format(u_day_hours) }} ساعة في اليوم{% else %}مفيش ساعات محددة{% endif %}</div></div></div>
+  <div class="ph"><div><div class="t">ساعات العمل</div><div class="s">{% if u_days %}{{ u_days|length }} أيام · {{ '%g'|format(u_day_hours) }} ساعة في اليوم{% else %}لا يوجد ساعات محددة{% endif %}</div></div></div>
   <div style="padding:12px 16px">
     <form method="post" action="/hr/{{ u.id }}/hours">
       <input type="hidden" name="next" value="/users/{{ u.id }}">
@@ -130,7 +130,7 @@
       <td class="small num">{{ (a.out_at or '')[11:16] or '—' }}</td>
       <td class="small num">{{ '%g'|format(a.hours) if a.hours else '—' }}</td>
       <td class="small">{% if a.excused %}<span style="color:var(--red);font-weight:600">معتذر — {{ a.reason }}</span>{% elif a.late_min %}<span class="tiny muted">تأخير {{ a.late_min }} د</span>{% else %}حضور{% endif %}</td></tr>{% endfor %}
-    {% if not uatt.rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:12px">مفيش حضور مسجل في الفترة دي</td></tr>{% endif %}
+    {% if not uatt.rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:12px">لا يوجد حضور مسجل في الفترة دي</td></tr>{% endif %}
     </tbody></table></div>
 </div>
 
@@ -149,7 +149,7 @@
       <tbody>{% for l in leaves %}<tr>
         <td class="small">{{ l.kind }}</td><td class="small num">{{ day_ar(l.from_date) }}</td>
         <td class="small num">{{ day_ar(l.to_date) }}</td><td class="small">{{ l.note or '—' }}</td></tr>{% endfor %}
-      {% if not leaves %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:12px">مفيش إجازات</td></tr>{% endif %}
+      {% if not leaves %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:12px">لا يوجد إجازات</td></tr>{% endif %}
       </tbody></table></div>
   </div>
 </div>
@@ -170,7 +170,7 @@
         <td class="small">{{ a.kind }}</td><td class="small num">{{ day_ar(a.day) }}</td>
         <td class="num">{{ fmt(a.amount) }}</td><td class="small">{{ a.reason or '—' }}</td>
         <td class="small">{{ a.created_by or '—' }}</td></tr>{% endfor %}
-      {% if not advances %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:12px">مفيش سلف</td></tr>{% endif %}
+      {% if not advances %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:12px">لا يوجد سلف</td></tr>{% endif %}
       </tbody></table></div>
   </div>
 </div>

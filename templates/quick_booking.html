@@ -37,7 +37,7 @@
         <select name="doctor_id">
           {% for d in docs %}<option value="{{ d.id }}">{{ d.name }} — {{ d.specialty }}</option>{% endfor %}
         </select>
-        {% if not docs %}<div class="tiny" style="color:var(--red);margin-top:6px">مفيش طبيب/طبيبة بيقدم الخدمة دي — ضيفيه من ملف الأطباء.</div>{% endif %}
+        {% if not docs %}<div class="tiny" style="color:var(--red);margin-top:6px">لا يوجد طبيب/طبيبة بيقدم الخدمة دي — ضيفيه من ملف الأطباء.</div>{% endif %}
         <label class="flabel" style="margin-top:12px">اليوم</label>
         <select name="date" style="margin-bottom:8px">
           {% for d in days %}<option value="{{ d }}">{{ day_ar(d) }}</option>{% endfor %}

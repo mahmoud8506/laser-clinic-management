@@ -16,7 +16,7 @@
       <td class="small num ltr">{{ r.d.phone or '—' }}</td>
       <td class="small">{{ r.hs.text }}{% if r.hs.times %}<div class="tsub">{{ r.hs.times }}</div>{% endif %}</td>
       <td class="num">{{ r.st.sessions }}</td>
-      <td><div class="chips">{% for nm in r.svc_names[:3] %}<span class="pill on">{{ nm }}</span>{% endfor %}{% if r.svc_names|length > 3 %}<span class="pill">+{{ r.svc_names|length - 3 }}</span>{% endif %}{% if not r.svc_names %}<span class="tsub">مفيش خدمات</span>{% endif %}</div></td>
+      <td><div class="chips">{% for nm in r.svc_names[:3] %}<span class="pill on">{{ nm }}</span>{% endfor %}{% if r.svc_names|length > 3 %}<span class="pill">+{{ r.svc_names|length - 3 }}</span>{% endif %}{% if not r.svc_names %}<span class="tsub">لا يوجد خدمات</span>{% endif %}</div></td>
       {% if is_mgr %}<td class="small">{{ r.st.method }}</td>{% endif %}
       <td>{% if r.d.active %}<span class="badge b-done"><i></i>نشط</span>{% else %}<span class="badge b-cancel"><i></i>موقوف</span>{% endif %}</td>
       <td><div class="row" style="gap:6px;flex-wrap:wrap">

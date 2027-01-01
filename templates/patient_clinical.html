@@ -27,7 +27,7 @@
           <span class="small muted">آخر جلسة</span><span class="small num">{{ day_ar(sessions[0].date) if sessions else '—' }}</span></div>
         <div class="spread" style="padding:6px 0">
           <span class="small muted">الحجز الجاي</span>
-          <span class="small num">{{ (day_ar(nxt[0].date) ~ ' · ' ~ t12(nxt[0].time)) if nxt else 'مفيش' }}</span></div>
+          <span class="small num">{{ (day_ar(nxt[0].date) ~ ' · ' ~ t12(nxt[0].time)) if nxt else 'لا يوجد' }}</span></div>
       </div>
     </div>
   </div>
@@ -43,7 +43,7 @@
           <td class="small muted">{{ (s.notes or '—')[:60] }}</td>
           <td><a class="mini" href="/sessions/{{ s.id }}/report">تقرير</a></td></tr>
         {% endfor %}
-        {% if not sessions %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:18px">مفيش جلسات</td></tr>{% endif %}
+        {% if not sessions %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:18px">لا يوجد جلسات</td></tr>{% endif %}
         </tbody>
       </table>
     </div>

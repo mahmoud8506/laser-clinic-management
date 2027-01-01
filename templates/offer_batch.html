@@ -25,7 +25,7 @@
         <td>
           {% if r.phone %}
           <a class="mini" target="_blank" href="https://wa.me/{{ wa_number(r.phone) }}?text={{ r.body|urlencode }}">{{ ic('wa',13) }}</a>
-          {% else %}<span class="tiny muted">مفيش رقم</span>{% endif %}
+          {% else %}<span class="tiny muted">لا يوجد رقم</span>{% endif %}
         </td>
         <td>
           {% if r.sent %}<span class="pill ok">تم</span>

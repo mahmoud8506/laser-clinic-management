@@ -12,7 +12,7 @@
       <td>{% if r.status=='waiting' %}<span class="badge b-arrived"><i></i>مستني</span>{% else %}<span class="badge b-done"><i></i>تم الإبلاغ</span>{% endif %}</td>
       <td class="tiny muted">{{ r.created_at[:16] }}</td></tr>
     {% endfor %}
-    {% if not rows %}<tr><td colspan="6" class="small muted" style="text-align:center;padding:18px">مفيش طلبات في الانتظار</td></tr>{% endif %}
+    {% if not rows %}<tr><td colspan="6" class="small muted" style="text-align:center;padding:18px">لا يوجد طلبات في الانتظار</td></tr>{% endif %}
     </tbody>
   </table>
 </div>

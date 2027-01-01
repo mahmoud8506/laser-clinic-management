@@ -69,7 +69,7 @@
             {% if _t %}
             <span class="tplbadge">{{ _t.name }}</span>
             {% else %}
-            <span class="tplbadge off">مفيش قالب مرتبط</span>
+            <span class="tplbadge off">لا يوجد قالب مرتبط</span>
             {% endif %}
           </div>
           {% if _t %}
@@ -108,7 +108,7 @@
         {% else %}
         <div class="tplnone">
           اختار قالب من «قالب الروشتة المرتبط» فوق واحفظ الخدمة، وساعتها الروشتة بتظهر هنا وبتتطبق في تقرير الجلسة.
-          {% if not presc_tpls %}مفيش قوالب لسه — ضيفها من الإعدادات ← قوالب الروشتة.{% endif %}
+          {% if not presc_tpls %}لا يوجد قوالب لسه — ضيفها من الإعدادات ← قوالب الروشتة.{% endif %}
         </div>
         {% endif %}
       </div>
@@ -198,7 +198,7 @@
         <td class="small">{{ it.unit }}</td>
         <td class="num">{{ fmt((it.use_qty or 0) * (it.unit_cost or 0)) }}</td></tr>
       {% endfor %}
-      {% if not items %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">مفيش أصناف مربوطة</td></tr>{% endif %}
+      {% if not items %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">لا توجد أصناف مربوطة</td></tr>{% endif %}
       </tbody>
     </table>
     <div style="padding:12px 16px">

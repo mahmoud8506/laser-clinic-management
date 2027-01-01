@@ -68,7 +68,7 @@
           </td>
         </tr>
         {% endfor %}
-        {% if not rows %}<tr><td colspan="7" class="small muted" style="text-align:center;padding:18px">مفيش مصاريف في الفترة دي</td></tr>{% endif %}
+        {% if not rows %}<tr><td colspan="7" class="small muted" style="text-align:center;padding:18px">لا يوجد مصاريف في الفترة دي</td></tr>{% endif %}
         </tbody>
       </table>
     </div>
@@ -105,7 +105,7 @@
         <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)">
           <span class="small">{{ c.cat }}</span><span class="num small">{{ fmt(c.v) }}</span></div>
         {% endfor %}
-        {% if not by_cat %}<div class="small muted">مفيش مصاريف</div>{% endif %}
+        {% if not by_cat %}<div class="small muted">لا يوجد مصاريف</div>{% endif %}
         <div class="spread" style="padding:8px 0"><span class="small muted">الإجمالي</span>
           <span class="num small" style="font-weight:600">{{ fmt(total) }}</span></div>
       </div>

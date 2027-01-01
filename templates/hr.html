@@ -11,8 +11,8 @@
     </form>
     <a class="btn sm ghost" href="/hr/attendance">حضور الموظفين</a>
     {% if can_part_t('users', 'vouchers') %}<a class="btn sm ghost" href="/hr/vouchers">فواتير الصرف</a>{% endif %}
-    <a class="btn sm ghost" href="/hr.pdf?m={{ month }}">PDF</a>
-    <a class="btn sm ghost" href="/hr.xlsx?m={{ month }}">Excel</a>
+    <a class="btn sm ghost" href="/hr.pdf?m={{ month }}">تنزيل (PDF)</a>
+    <a class="btn sm ghost" href="/hr.xlsx?m={{ month }}">تنزيل (Excel)</a>
   </div>
 </div>
 
@@ -49,8 +49,8 @@
       <td>{% if r.paid %}<span class="badge b-done"><i></i>اتصرف</span>{% else %}<span class="badge b-arrived"><i></i>لم يصرف</span>{% endif %}</td>
       <td><div class="row" style="gap:4px">
         <a class="mini" href="/hr/{{ r.u.id }}/payslip?m={{ month }}">كشف</a>
-        <a class="mini" href="/hr/{{ r.u.id }}/payslip.pdf?m={{ month }}">PDF</a>
-        <a class="mini" href="/hr/{{ r.u.id }}/payslip.xlsx?m={{ month }}">Excel</a></div></td>
+        <a class="mini" href="/hr/{{ r.u.id }}/payslip.pdf?m={{ month }}">تنزيل (PDF)</a>
+        <a class="mini" href="/hr/{{ r.u.id }}/payslip.xlsx?m={{ month }}">تنزيل (Excel)</a></div></td>
     </tr>
     {% endfor %}
     </tbody>

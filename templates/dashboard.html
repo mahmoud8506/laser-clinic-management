@@ -8,7 +8,7 @@
   <div class="kpi"><div class="ki" style="background:var(--green-l);color:var(--green)">{{ ic('wallet',18) }}</div>
     <div><div class="kl">إيراد اليوم</div><div class="kv num">{{ fmt(rev.total) }}</div><div class="kc">{{ fmt(rev.collected) }} محصّل{% if rev.open_v %} · {{ fmt(rev.open_v) }} متوقع من {{ rev.open_n }} موعد لسه{% endif %}</div></div></div>
   <div class="kpi"><div class="ki" style="background:var(--amber-l);color:var(--amber)">{{ ic('clock',18) }}</div>
-    <div><div class="kl">جلسات قيد التنفيذ</div><div class="kv num">{{ in_session }}</div><div class="kc">{{ (rooms_now|join(' · ')) if rooms_now else 'مفيش جلسة شغالة دلوقتي' }}</div></div></div>
+    <div><div class="kl">جلسات قيد التنفيذ</div><div class="kv num">{{ in_session }}</div><div class="kc">{{ (rooms_now|join(' · ')) if rooms_now else 'لا توجد جلسة جارية الآن' }}</div></div></div>
 </div>
 
 {% set mc = month_cmp() %}{% if mc %}
@@ -87,7 +87,7 @@
             <td>{{ badge(a.status) }}</td>
           </tr>
         {% endfor %}
-        <tr id="fltEmpty" style="display:none"><td colspan="5" class="small muted" style="text-align:center;padding:16px">مفيش مواعيد مطابقة للفلتر</td></tr>
+        <tr id="fltEmpty" style="display:none"><td colspan="5" class="small muted" style="text-align:center;padding:16px">لا توجد مواعيد مطابقة للفلتر</td></tr>
         </tbody>
       </table>
       <script>

@@ -60,7 +60,7 @@
         {% for r in d.per_doc %}
         <tr><td class="small">{{ r.dname }}</td><td class="num">{{ r.n }}</td><td class="num">{{ fmt(r.gross) }}</td></tr>
         {% endfor %}
-        {% if not d.per_doc %}<tr><td colspan="3" class="small muted" style="text-align:center;padding:14px">مفيش جلسات في الفترة</td></tr>{% endif %}
+        {% if not d.per_doc %}<tr><td colspan="3" class="small muted" style="text-align:center;padding:14px">لا توجد جلسات في الفترة</td></tr>{% endif %}
         </tbody>
       </table>
     </div>
@@ -72,7 +72,7 @@
         {% for r in d.per_svc %}
         <tr><td class="small">{{ r.sname }}</td><td class="num">{{ r.n }}</td><td class="num">{{ fmt(r.gross) }}</td></tr>
         {% endfor %}
-        {% if not d.per_svc %}<tr><td colspan="3" class="small muted" style="text-align:center;padding:14px">مفيش جلسات في الفترة</td></tr>{% endif %}
+        {% if not d.per_svc %}<tr><td colspan="3" class="small muted" style="text-align:center;padding:14px">لا توجد جلسات في الفترة</td></tr>{% endif %}
         </tbody>
       </table>
     </div>
@@ -86,7 +86,7 @@
         {% for r in d.cons_used %}
         <tr><td class="small">{{ r.name }}</td><td class="num">{{ fmt(r.qty) }} {{ r.unit }}</td><td class="num">{{ fmt(r.cost) }}</td></tr>
         {% endfor %}
-        {% if not d.cons_used %}<tr><td colspan="3" class="small muted" style="text-align:center;padding:14px">مفيش صرف في الفترة</td></tr>{% endif %}
+        {% if not d.cons_used %}<tr><td colspan="3" class="small muted" style="text-align:center;padding:14px">لا يوجد صرف في الفترة</td></tr>{% endif %}
         </tbody>
       </table>
     </div>

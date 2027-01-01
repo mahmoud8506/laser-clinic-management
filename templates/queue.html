@@ -53,7 +53,7 @@
 <div class="roombusy">
   <span class="rbl">القاعات المشغولة دلوقتي:</span>
   {% if busy_rooms %}{% for r in busy_rooms %}<span class="rchip">{{ r.name }} · لحد {{ r.until }}</span>{% endfor %}
-  {% else %}<span class="rchip free">مفيش قاعة محجوزة في الوقت ده</span>{% endif %}
+  {% else %}<span class="rchip free">لا يوجد قاعة محجوزة في الوقت ده</span>{% endif %}
 </div>
 <div class="qwrap mt14">
   <div class="qcol">
@@ -74,7 +74,7 @@
         </div>
       </div>
       {% endfor %}
-      {% if not in_s %}<div class="small muted">مفيش جلسة شغالة دلوقتي</div>{% endif %}
+      {% if not in_s %}<div class="small muted">لا توجد جلسة جارية الآن</div>{% endif %}
     </div>
   </div>
   <div class="qcol">
@@ -100,7 +100,7 @@
         </div>
       </div>
       {% endfor %}
-      {% if not arrived %}<div class="small muted">مفيش حد مستني</div>{% endif %}
+      {% if not arrived %}<div class="small muted">لا يوجد أحد في الانتظار</div>{% endif %}
     </div>
   </div>
   <div class="qcol">
@@ -126,7 +126,7 @@
         </div>
       </div>
       {% endfor %}
-      {% if not waiting %}<div class="small muted">مفيش مواعيد باقية</div>{% endif %}
+      {% if not waiting %}<div class="small muted">لا توجد مواعيد باقية</div>{% endif %}
     </div>
   </div>
 </div>

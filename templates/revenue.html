@@ -72,7 +72,7 @@
           <td class="num muted">{{ fmt(c.cost) }}</td><td class="num" style="font-weight:600">{{ fmt(c.rev-c.cost) }}</td>
           <td class="num">{{ (100 * (c.rev - c.cost) / c.rev)|round|int if c.rev else 0 }}%</td></tr>
         {% endfor %}
-        {% if not cats %}<tr><td colspan="6" class="small muted" style="text-align:center;padding:14px">مفيش جلسات في الفترة دي</td></tr>{% endif %}
+        {% if not cats %}<tr><td colspan="6" class="small muted" style="text-align:center;padding:14px">لا توجد جلسات في الفترة دي</td></tr>{% endif %}
         </tbody>
       </table>
     </div>
@@ -85,7 +85,7 @@
         <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)">
           <span class="small">{{ p.pm or '—' }}</span><span class="num small">{{ fmt(p.v) }}</span></div>
         {% endfor %}
-        {% if not pays %}<div class="small muted">مفيش تحصيل في الفترة</div>{% endif %}
+        {% if not pays %}<div class="small muted">لا يوجد تحصيل في الفترة</div>{% endif %}
         <div class="spread" style="padding:8px 0"><span class="small muted">متبقي على المريضات</span><span class="num small">{{ fmt(rev.remaining) }}</span></div>
       </div>
     </div>
@@ -115,7 +115,7 @@
       {% for r in by_doc %}
       <tr><td class="small">{{ r.name }}</td><td class="num">{{ r.n }}</td><td class="num">{{ fmt(r.gross) }} {{ currency }}</td></tr>
       {% endfor %}
-      {% if not by_doc %}<tr><td colspan="3" class="small muted" style="text-align:center;padding:14px">مفيش جلسات في الفترة</td></tr>{% endif %}
+      {% if not by_doc %}<tr><td colspan="3" class="small muted" style="text-align:center;padding:14px">لا توجد جلسات في الفترة</td></tr>{% endif %}
       </tbody>
     </table>
   </div>
@@ -128,7 +128,7 @@
       {% for r in by_svc %}
       <tr><td class="small">{{ r.name }}</td><td class="small muted">{{ r.category or '—' }}</td><td class="num">{{ r.n }}</td><td class="num">{{ fmt(r.gross) }} {{ currency }}</td></tr>
       {% endfor %}
-      {% if not by_svc %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">مفيش جلسات في الفترة</td></tr>{% endif %}
+      {% if not by_svc %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">لا توجد جلسات في الفترة</td></tr>{% endif %}
       </tbody>
     </table>
   </div>

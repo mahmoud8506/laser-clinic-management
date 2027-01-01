@@ -58,7 +58,7 @@
   <a class="card" href="#offers" style="display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:12px;text-decoration:none">
     <span class="ki" style="background:var(--rose-l);color:var(--rose-d);width:34px;height:34px;border-radius:11px;display:grid;place-items:center">{{ ic('gift',18) }}</span>
     <span style="flex:1"><span class="tname" style="font-size:11.5px;display:block">العروض</span>
-      <span class="tsub">{% if offers %}{{ offers|length }} عرض شغال دلوقتي{% else %}مفيش عروض حالياً{% endif %}</span></span>
+      <span class="tsub">{% if offers %}{{ offers|length }} عرض شغال دلوقتي{% else %}لا توجد عروض حالياً{% endif %}</span></span>
     {% if offers %}<span class="badge b-done"><i></i>{{ offers|length }}</span>{% endif %}
   </a>
   {% if nxt %}
@@ -143,7 +143,7 @@
       {% endif %}
     </div>
     {% endfor %}
-    {% if not rows %}<div style="padding:18px;text-align:center" class="small muted">مفيش جلسات لسه</div>{% endif %}
+    {% if not rows %}<div style="padding:18px;text-align:center" class="small muted">لا توجد جلسات لسه</div>{% endif %}
   </div>
   {% if logged %}
   <details class="card pad" style="margin-top:12px">

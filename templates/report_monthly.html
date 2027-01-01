@@ -109,7 +109,7 @@
     <table class="tbl z"><thead><tr><th>الطبيب</th><th>جلسات</th><th>الإيراد</th></tr></thead>
       <tbody>
         {% for r in d.per_doc %}<tr><td>{{ r.dname }}</td><td class="num">{{ r.n }}</td><td class="num">{{ fmt(r.gross) }} {{ currency }}</td></tr>
-        {% else %}<tr><td colspan="3" class="muted">مفيش جلسات الشهر الحالي.</td></tr>{% endfor %}
+        {% else %}<tr><td colspan="3" class="muted">لا توجد جلسات الشهر الحالي.</td></tr>{% endfor %}
         {% if d.per_doc %}<tr class="tot"><td>الإجمالي</td><td class="num">{{ d.sessions }}</td><td class="num">{{ fmt(d.gross) }} {{ currency }}</td></tr>{% endif %}
       </tbody></table>
   </div>
@@ -118,7 +118,7 @@
     <table class="tbl z"><thead><tr><th>الخدمة</th><th>جلسات</th><th>الإيراد</th></tr></thead>
       <tbody>
         {% for r in d.per_svc %}<tr><td>{{ r.sname }}</td><td class="num">{{ r.n }}</td><td class="num">{{ fmt(r.gross) }} {{ currency }}</td></tr>
-        {% else %}<tr><td colspan="3" class="muted">مفيش جلسات الشهر الحالي.</td></tr>{% endfor %}
+        {% else %}<tr><td colspan="3" class="muted">لا توجد جلسات الشهر الحالي.</td></tr>{% endfor %}
         {% if d.per_svc %}<tr class="tot"><td>الإجمالي</td><td class="num">{{ d.sessions }}</td><td class="num">{{ fmt(d.gross) }} {{ currency }}</td></tr>{% endif %}
       </tbody></table>
   </div>
@@ -133,7 +133,7 @@
       <tr><td>{{ r.name }}</td><td class="num">{{ r.sessions }}</td><td class="num">{{ fmt(r.gross) }} {{ currency }}</td>
         <td class="num">{{ fmt(r.due) }} {{ currency }}</td><td>{{ r.method }}</td></tr>
       {% else %}
-      <tr><td colspan="5" class="muted">مفيش مستحقات مسجلة الشهر الحالي.</td></tr>
+      <tr><td colspan="5" class="muted">لا يوجد مستحقات مسجلة الشهر الحالي.</td></tr>
       {% endfor %}
       {% if d.dues_month %}<tr class="tot"><td>الإجمالي</td><td class="num">{{ d.sessions }}</td>
         <td class="num">{{ fmt(d.gross) }} {{ currency }}</td><td class="num">{{ fmt(d.dues_total) }} {{ currency }}</td><td></td></tr>{% endif %}
@@ -147,7 +147,7 @@
     <table class="tbl z"><thead><tr><th>الصنف</th><th>الكمية</th><th>الوحدة</th><th>التكلفة</th></tr></thead>
       <tbody>
         {% for r in d.cons_used %}<tr><td>{{ r.name }}</td><td class="num">{{ fmt(r.qty) }}</td><td>{{ r.unit }}</td><td class="num">{{ fmt(r.cost) }} {{ currency }}</td></tr>
-        {% else %}<tr><td colspan="4" class="muted">مفيش صرف مستهلكات الشهر الحالي.</td></tr>{% endfor %}
+        {% else %}<tr><td colspan="4" class="muted">لا يوجد صرف مستهلكات الشهر الحالي.</td></tr>{% endfor %}
         {% if d.cons_used %}<tr class="tot"><td colspan="3">الإجمالي</td><td class="num">{{ fmt(d.cost) }} {{ currency }}</td></tr>{% endif %}
       </tbody></table>
   </div>
@@ -159,7 +159,7 @@
         <tr><td>{{ p.name }}</td><td class="num">{{ p.sessions }}</td><td class="num">{{ fmt(p.gross) }} {{ currency }}</td>
           <td class="num">{{ p.noshow }}</td>
           <td>{% if p.rating %}{{ stars(p.rating) }} <span class="num">{{ p.rating }}</span>{% else %}—{% endif %}</td></tr>
-        {% else %}<tr><td colspan="5" class="muted">مفيش بيانات أداء.</td></tr>{% endfor %}
+        {% else %}<tr><td colspan="5" class="muted">لا توجد بيانات أداء.</td></tr>{% endfor %}
       </tbody></table>
   </div>
 </div>
@@ -174,13 +174,13 @@
       <tr><td class="num">{{ r.created_at[:10] }}</td><td>{{ r.pname }}</td><td class="num">{{ r.r_session }}</td>
         <td class="num">{{ r.r_staff }}</td><td class="num">{{ r.r_place }}</td><td class="num">{{ r.r_treatment }}</td>
         <td>{{ stars(avg) }}</td><td class="small ink2">{{ r.note or '—' }}</td></tr>
-      {% else %}<tr><td colspan="8" class="muted">مفيش تقييمات الشهر الحالي.</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="8" class="muted">لا توجد تقييمات الشهر الحالي.</td></tr>{% endfor %}
     </tbody>
   </table>
 </div>
 
 <div class="rsec">
-  <div class="ph"><div class="t">نص الإيميل اللي بيتبعت</div><div class="s">{{ to or 'مفيش إيميل' }} · {{ rtime }}</div></div>
+  <div class="ph"><div class="t">نص الإيميل اللي بيتبعت</div><div class="s">{{ to or 'لا يوجد بريد إلكتروني' }} · {{ rtime }}</div></div>
   <div style="padding:12px 16px">
     <div class="card pad" style="background:#F7F2ED;border-color:#EFE3D8">
       <div class="small ink2" style="white-space:pre-wrap;line-height:1.9">{{ body }}</div>

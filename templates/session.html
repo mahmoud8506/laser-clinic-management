@@ -40,7 +40,7 @@
           <td class="num muted">{{ fmt(c.stock) }}</td>
           {% if user.role == 'manager' %}<td class="num">{{ fmt(c.use_qty * c.unit_cost) }} {{ currency }}</td>{% endif %}</tr>
         {% else %}
-        <tr><td colspan="4" class="small muted">مفيش مستهلكات مربوطة بالخدمة دي{% if user.role == 'manager' %} — اربطيها من «الخدمات والأسعار»{% endif %}.</td></tr>
+        <tr><td colspan="4" class="small muted">لا يوجد مستهلكات مربوطة بالخدمة دي{% if user.role == 'manager' %} — اربطيها من «الخدمات والأسعار»{% endif %}.</td></tr>
         {% endfor %}
         </tbody>
       </table>
@@ -108,7 +108,7 @@
           {% for i in range(extra_rows) %}
           <div class="row extra-row" style="gap:6px;margin-bottom:6px">
             <select name="extra_item" style="flex:1;height:32px;border-radius:9px;border:1px solid var(--line);padding:0 8px;font-size:11px">
-              <option value="">— مفيش —</option>
+              <option value="">— لا يوجد —</option>
               {% for c in extras_list %}<option value="{{ c.id }}">{{ c.name }} ({{ fmt(c.qty) }} {{ c.unit }})</option>{% endfor %}
             </select>
             <input name="extra_qty" value="" placeholder="الكمية" class="num"

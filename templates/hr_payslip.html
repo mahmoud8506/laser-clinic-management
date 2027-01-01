@@ -8,8 +8,8 @@
       <input type="month" name="m" value="{{ month }}" style="height:30px;font-size:11px">
       <button class="btn sm ghost">عرض الشهر</button>
     </form>
-    <a class="btn sm ghost" href="/hr/{{ u.id }}/payslip.pdf?m={{ month }}">PDF</a>
-    <a class="btn sm ghost" href="/hr/{{ u.id }}/payslip.xlsx?m={{ month }}">Excel</a>
+    <a class="btn sm ghost" href="/hr/{{ u.id }}/payslip.pdf?m={{ month }}">تنزيل (PDF)</a>
+    <a class="btn sm ghost" href="/hr/{{ u.id }}/payslip.xlsx?m={{ month }}">تنزيل (Excel)</a>
     <a class="btn sm ghost" href="/hr?m={{ month }}">كل الموظفين</a>
   </div>
 </div>
@@ -75,7 +75,7 @@
           <input type="hidden" name="next" value="/hr/{{ u.id }}/payslip?m={{ month }}">
           <button class="mini">حذف</button></form></td></tr>
       {% endfor %}
-      {% if not d.leaves %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:14px">مفيش إجازات في الشهر الحالي</td></tr>{% endif %}
+      {% if not d.leaves %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:14px">لا توجد إجازات في الشهر الحالي</td></tr>{% endif %}
       </tbody>
     </table>
     <form method="post" action="/hr/{{ u.id }}/leave" style="padding:10px 16px;display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">
@@ -100,7 +100,7 @@
       <td class="small num ltr">{{ (h.paid_at or '')[:16] }}</td>
       <td class="small">{{ h.by_name or '' }}</td><td class="small muted">{{ h.note or '' }}</td></tr>
     {% endfor %}
-    {% if not hist %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:14px">مفيش صرف مسجل</td></tr>{% endif %}
+    {% if not hist %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:14px">لا يوجد صرف مسجل</td></tr>{% endif %}
     </tbody>
   </table>
 </div>

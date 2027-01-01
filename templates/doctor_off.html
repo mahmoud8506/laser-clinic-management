@@ -48,7 +48,7 @@
             <button class="mini go">تحويل</button>
           </form>
           {% else %}
-          <span class="tiny muted">مفيش طبيبة فاضية في نفس الميعاد</span>
+          <span class="tiny muted">لا يوجد طبيبة فاضية في نفس الميعاد</span>
           {% endif %}
         </td>
         <td>
@@ -61,7 +61,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="7" class="muted">مفيش مواعيد للطبيبة دي في اليوم ده.</td></tr>
+      <tr><td colspan="7" class="muted">لا توجد مواعيد للطبيبة دي في اليوم ده.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -76,7 +76,7 @@
       <tr><td class="num">{{ day_ar(o.date) }}</td><td class="small">{{ o.reason or '—' }}</td>
         <td class="small num">{{ o.ts }}</td></tr>
       {% else %}
-      <tr><td colspan="3" class="muted">مفيش أيام غياب مسجلة.</td></tr>
+      <tr><td colspan="3" class="muted">لا توجد أيام غياب مسجلة.</td></tr>
       {% endfor %}
     </tbody>
   </table>

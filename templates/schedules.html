@@ -25,7 +25,7 @@
       <td class="small">
         {% if t.appts %}<span class="num">{{ t.n }}</span>
           <span class="tiny muted">· أولها {{ t12(t.appts[0].time) }}</span>
-        {% else %}<span class="tiny muted">مفيش مواعيد</span>{% endif %}
+        {% else %}<span class="tiny muted">لا يوجد مواعيد</span>{% endif %}
       </td>
     </tr>
     {% endfor %}
@@ -106,7 +106,7 @@
     <div class="tiny muted" style="margin:0 0 6px">الخدمات اللي بتقدمها:</div>
     <div class="pills">
       {% for s in x.svcs %}<span class="pill">{{ ic('star',15) }} {{ s }}</span>
-      {% else %}<span class="small muted">مفيش خدمات مسجلة</span>{% endfor %}
+      {% else %}<span class="small muted">لا توجد خدمات مسجلة</span>{% endfor %}
     </div>
   </div>
 </div>

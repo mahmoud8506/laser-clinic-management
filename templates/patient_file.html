@@ -6,7 +6,7 @@
   .pphone{white-space:nowrap}
   .pphoto{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 16px 10px}
   .pphoto label.btn{cursor:pointer;margin:0}
-  /* كل كارت في الصفحة على قد محتواه — مفيش فراغ أبيض تحته */
+  /* كل كارت في الصفحة على قد محتواه — لا يوجد فراغ أبيض تحته */
   .cols .panel{flex:none!important;overflow:visible!important}
   /* كروت الجلسات */
   .slist{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
@@ -164,7 +164,7 @@
           <div class="small" style="margin-top:3px">{{ n.body }}</div>
         </div>
         {% endfor %}
-        {% if not notes %}<div class="tiny muted">مفيش ملاحظات لسه.</div>{% endif %}
+        {% if not notes %}<div class="tiny muted">لا يوجد ملاحظات لسه.</div>{% endif %}
       </div>
     </div>
     <div class="panel">
@@ -177,7 +177,7 @@
             <div style="height:5px;width:{{ ((k.used/k.total)*100)|round|int }}%;background:var(--rose)"></div></div>
         </div>
         {% endfor %}
-        {% if not pkgs %}<div class="small muted">مفيش باقات</div>{% endif %}
+        {% if not pkgs %}<div class="small muted">لا يوجد باقات</div>{% endif %}
       </div>
     </div>
     <div class="panel">
@@ -189,7 +189,7 @@
         <tr><td class="small num">{{ day_ar(a.date) }}</td><td class="small">{{ a.sname }}</td>
           <td class="small">{{ a.dname }}</td><td>{{ badge(a.status) }}</td></tr>
         {% endfor %}
-        {% if not appts %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">مفيش مواعيد</td></tr>{% endif %}
+        {% if not appts %}<tr><td colspan="4" class="small muted" style="text-align:center;padding:14px">لا يوجد مواعيد</td></tr>{% endif %}
         </tbody>
       </table>
     </div>
@@ -197,7 +197,7 @@
   <div>
     <div class="panel" style="margin-bottom:12px">
       <div class="ph"><div><div class="t">التاريخ المرضي</div>
-        <div class="s">{% if hist_flags %}<span style="color:var(--red);font-weight:600">{{ hist_flags|length }} تنبيه</span>{% else %}مفيش تنبيهات{% endif %} — الطبيبة والمدير بس اللي يعدلوا</div></div>
+        <div class="s">{% if hist_flags %}<span style="color:var(--red);font-weight:600">{{ hist_flags|length }} تنبيه</span>{% else %}لا يوجد تنبيهات{% endif %} — الطبيبة والمدير بس اللي يعدلوا</div></div>
         <button type="button" class="mini" id="histT">فتح</button></div>
       <div id="histB" style="padding:10px 16px 14px">
         {% if can_hist %}
@@ -283,7 +283,7 @@
           </div>
         </div>
         {% endfor %}
-        {% if not sessions %}<div class="small muted">مفيش جلسات لسه.</div>{% endif %}
+        {% if not sessions %}<div class="small muted">لا توجد جلسات لسه.</div>{% endif %}
         {% if sessions|length > card_n %}
         <a class="mini" href="?sl={{ card_n + 10 }}#sessions" style="align-self:center">اعرض المزيد ({{ sessions|length - card_n }} جلسة)</a>
         {% elif card_n > 10 %}
@@ -346,13 +346,13 @@
               <div class="tiny muted" style="padding:2px 6px;background:#fff">قبل</div>
               {% if pr.before %}<a href="/static/photos/{{ pr.before.file }}" target="_blank">
                 <img src="/static/photos/{{ pr.before.file }}" style="width:100%;height:120px;object-fit:cover;display:block"></a>
-              {% else %}<div class="tiny muted" style="padding:16px;text-align:center;background:#FCFAF8">مفيش</div>{% endif %}
+              {% else %}<div class="tiny muted" style="padding:16px;text-align:center;background:#FCFAF8">لا يوجد</div>{% endif %}
             </div>
             <div>
               <div class="tiny muted" style="padding:2px 6px;background:#fff">بعد</div>
               {% if pr.after %}<a href="/static/photos/{{ pr.after.file }}" target="_blank">
                 <img src="/static/photos/{{ pr.after.file }}" style="width:100%;height:120px;object-fit:cover;display:block"></a>
-              {% else %}<div class="tiny muted" style="padding:16px;text-align:center;background:#FCFAF8">مفيش</div>{% endif %}
+              {% else %}<div class="tiny muted" style="padding:16px;text-align:center;background:#FCFAF8">لا يوجد</div>{% endif %}
             </div>
           </div>
         </div>
@@ -375,7 +375,7 @@
         </div>
       </div>
       {% endfor %}
-      {% if not photos %}<div class="small muted">مفيش صور لسه — ارفعي صورة قبل وأخرى بعد.</div>{% endif %}
+      {% if not photos %}<div class="small muted">لا يوجد صور لسه — ارفعي صورة قبل وأخرى بعد.</div>{% endif %}
     </div>
   </div>
   <div class="panel">
@@ -397,7 +397,7 @@
         <tr><td class="small num">{{ c.ts[:16] }}</td><td class="small">{{ c.kind }}</td>
           <td class="small">{{ c.signed_by or '—' }}</td>
           <td>{% if c.signature_file %}<a class="mini" href="/static/consents/{{ c.signature_file }}" target="_blank">عرض</a>{% else %}—{% endif %}</td></tr>
-        {% else %}<tr><td colspan="4" class="muted">مفيش إقرارات مسجلة.</td></tr>{% endfor %}
+        {% else %}<tr><td colspan="4" class="muted">لا توجد إقرارات مسجلة.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>

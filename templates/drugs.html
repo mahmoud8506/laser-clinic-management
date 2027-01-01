@@ -6,8 +6,8 @@
     <div class="s">{{ rows|length }} دوا — بتظهر في اقتراحات فورم العلاج في تقرير الجلسة</div></div>
     <div class="row" style="gap:6px;align-items:center">
       <input id="dq" placeholder="بحث بالاسم أو الجرعة" style="height:28px;border-radius:8px;border:1px solid var(--line);padding:0 8px;font-size:11px;width:170px">
-      <a class="mini" href="/drugs.xlsx">Excel</a>
-      <a class="mini" href="/drugs/template.xlsx">تحميل قالب Excel</a>
+      <a class="mini" href="/drugs.xlsx">تنزيل (Excel)</a>
+      <a class="mini" href="/drugs/template.xlsx">تنزيل قالب (Excel)</a>
       <a class="mini" href="/reports/drugs">تقرير الاستخدام</a>
       <a class="mini" href="/settings">رجوع للإعدادات</a></div></div>
   <div class="tblwrap"><table class="tbl">
@@ -50,7 +50,7 @@
           <button class="mini" style="color:var(--red)">مسح</button></form></div></td>
     </tr>
     {% endfor %}
-    {% if not rows %}<tr><td colspan="11" class="small muted" style="text-align:center;padding:14px">مفيش أدوية محفوظة — ضيف من تحت</td></tr>{% endif %}
+    {% if not rows %}<tr><td colspan="11" class="small muted" style="text-align:center;padding:14px">لا توجد أدوية محفوظة — ضيف من تحت</td></tr>{% endif %}
     </tbody>
   </table></div>
 </div>
@@ -77,10 +77,10 @@
   </form>
   <form method="post" action="/drugs/import" enctype="multipart/form-data" style="padding:0 16px 14px">
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
-      <span class="small muted">استيراد من Excel:</span>
+      <span class="small muted">استيراد من (Excel):</span>
       <input type="file" name="file" accept=".xlsx" style="font-size:11px">
       <button class="btn sm ghost">استيراد</button>
-      <a class="mini" href="/drugs/template.xlsx">تحميل قالب Excel</a>
+      <a class="mini" href="/drugs/template.xlsx">تنزيل قالب (Excel)</a>
       <span class="tiny muted">الأعمدة: اسم الدوا · الجرعة · الشكل · تعليمات الاستخدام · المدة · متوفر بالعيادة (نعم/لا)</span>
     </div>
   </form>

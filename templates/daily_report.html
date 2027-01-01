@@ -73,7 +73,7 @@
         {% for r in d.logins %}
         <tr><td>{{ fname(r.user_name) }}</td><td>{{ role_ar(r.role) }}</td><td class="num">{{ r.ts[11:16] }}</td></tr>
         {% else %}
-        <tr><td colspan="3" class="muted">مفيش تسجيل دخول مسجل اليوم.</td></tr>
+        <tr><td colspan="3" class="muted">لا يوجد تسجيل دخول مسجل اليوم.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -89,7 +89,7 @@
         {% for r in d.per_doc %}
         <tr><td>{{ r.dname }}</td><td class="num">{{ r.n }}</td><td class="num">{{ fmt(r.gross) }} {{ currency }}</td></tr>
         {% else %}
-        <tr><td colspan="3" class="muted">مفيش جلسات اليوم.</td></tr>
+        <tr><td colspan="3" class="muted">لا توجد جلسات اليوم.</td></tr>
         {% endfor %}
         {% if d.per_doc %}<tr class="tot"><td>الإجمالي</td><td class="num">{{ d.sessions }}</td><td class="num">{{ fmt(d.gross) }} {{ currency }}</td></tr>{% endif %}
       </tbody>
@@ -104,7 +104,7 @@
         {% for r in d.per_svc %}
         <tr><td>{{ r.sname }}</td><td class="num">{{ r.n }}</td><td class="num">{{ fmt(r.gross) }} {{ currency }}</td></tr>
         {% else %}
-        <tr><td colspan="3" class="muted">مفيش جلسات اليوم.</td></tr>
+        <tr><td colspan="3" class="muted">لا توجد جلسات اليوم.</td></tr>
         {% endfor %}
         {% if d.per_svc %}<tr class="tot"><td>الإجمالي</td><td class="num">{{ d.sessions }}</td><td class="num">{{ fmt(d.gross) }} {{ currency }}</td></tr>{% endif %}
       </tbody>
@@ -121,7 +121,7 @@
         {% for r in d.cons_used %}
         <tr><td>{{ r.name }}</td><td class="num">{{ fmt(r.qty) }}</td><td>{{ r.unit }}</td><td class="num">{{ fmt(r.cost) }} {{ currency }}</td></tr>
         {% else %}
-        <tr><td colspan="4" class="muted">مفيش صرف مستهلكات اليوم.</td></tr>
+        <tr><td colspan="4" class="muted">لا يوجد صرف مستهلكات اليوم.</td></tr>
         {% endfor %}
         {% if d.cons_used %}<tr class="tot"><td colspan="3">الإجمالي</td><td class="num">{{ fmt(d.cost) }} {{ currency }}</td></tr>{% endif %}
       </tbody>
@@ -159,7 +159,7 @@
         <td class="num">{{ fmt((d.dues_month|selectattr('name','equalto',r.name)|map(attribute='due')|list|first) or 0) }} {{ currency }}</td>
         <td>{{ r.method }}</td></tr>
       {% else %}
-      <tr><td colspan="4" class="muted">مفيش مستحقات مسجلة اليوم.</td></tr>
+      <tr><td colspan="4" class="muted">لا يوجد مستحقات مسجلة اليوم.</td></tr>
       {% endfor %}
       {% if d.dues_day %}<tr class="tot"><td>إجمالي اليوم</td><td class="num">{{ fmt(d.dues_day_total) }} {{ currency }}</td>
         <td class="num">{{ fmt(d.dues_total) }} {{ currency }}</td><td></td></tr>{% endif %}
@@ -177,7 +177,7 @@
         <td class="num">{{ p.noshow }}</td>
         <td>{% if p.rating %}{{ stars(p.rating) }} <span class="num">{{ p.rating }}</span>{% else %}—{% endif %}</td></tr>
       {% else %}
-      <tr><td colspan="5" class="muted">مفيش بيانات أداء.</td></tr>
+      <tr><td colspan="5" class="muted">لا توجد بيانات أداء.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -197,7 +197,7 @@
       <tr><td class="num">{{ t12(r.time) }}</td><td>{{ r.pname }}</td><td>{{ r.sname }}</td><td>{{ r.dname }}</td>
         <td>{% if r.confirmed %}<span class="pill ok">مؤكد</span>{% else %}<span class="pill bad">غير مؤكد</span>{% endif %}</td></tr>
       {% else %}
-      <tr><td colspan="5" class="muted">مفيش مواعيد بكرة.</td></tr>
+      <tr><td colspan="5" class="muted">لا توجد مواعيد بكرة.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -223,7 +223,7 @@
         <td class="num">{{ r.r_place }}</td><td class="num">{{ r.r_treatment }}</td>
         <td>{{ stars(avg) }}</td><td class="small ink2">{{ r.note or '—' }}</td></tr>
       {% else %}
-      <tr><td colspan="7" class="muted">مفيش تقييمات اليوم.</td></tr>
+      <tr><td colspan="7" class="muted">لا توجد تقييمات اليوم.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -231,7 +231,7 @@
 
 <div class="r2">
   <div class="rsec">
-    <div class="ph"><div class="t">إعدادات التقرير</div><div class="s">{{ to or 'مفيش إيميل' }}</div></div>
+    <div class="ph"><div class="t">إعدادات التقرير</div><div class="s">{{ to or 'لا يوجد بريد إلكتروني' }}</div></div>
     <form method="post" action="/reports/daily/settings" style="padding:12px 16px">
       <label class="flabel">إيميلات المستلمين (افصل بينهم بفاصلة)</label>
       <input name="report_email" value="{{ to }}" class="ltr" placeholder="owner@example.com, manager@example.com">

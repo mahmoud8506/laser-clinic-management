@@ -20,7 +20,7 @@
       {% for k,l in fields %}<td class="num">{{ r[k] }}</td>{% endfor %}
       <td class="small muted">{{ r.note or '—' }}</td></tr>
     {% endfor %}
-    {% if not rows %}<tr><td colspan="8" class="small muted" style="text-align:center;padding:18px">مفيش تقييمات لسه</td></tr>{% endif %}
+    {% if not rows %}<tr><td colspan="8" class="small muted" style="text-align:center;padding:18px">لا توجد تقييمات لسه</td></tr>{% endif %}
     </tbody>
   </table>
 </div>

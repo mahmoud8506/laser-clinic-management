@@ -2,7 +2,7 @@
 {% block content %}
 <div class="rhead">
   <div><div class="rt">مستهلكات: {{ s.name }}</div>
-    <div class="rs">السعر {{ fmt(s.price) }} {{ currency }} · التكلفة بتتحسب تلقائي من أسعار المخزون (مفيش إدخال يدوي)</div></div>
+    <div class="rs">السعر {{ fmt(s.price) }} {{ currency }} · التكلفة بتتحسب تلقائي من أسعار المخزون (بدون إدخال يدوي)</div></div>
   <div class="racts"><a class="btn sm ghost" href="/services">{{ ic('back',15) }} الخدمات</a></div>
 </div>
 
@@ -46,7 +46,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="6" class="muted">مفيش أصناف مربوطة بالخدمة دي — ضيفي من فوق.</td></tr>
+      <tr><td colspan="6" class="muted">لا توجد أصناف مربوطة بالخدمة دي — ضيفي من فوق.</td></tr>
       {% endfor %}
     </tbody>
   </table>

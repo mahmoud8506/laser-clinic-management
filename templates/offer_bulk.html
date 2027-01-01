@@ -37,7 +37,7 @@
           <td class="small num">{{ p.first_visit or '—' }}</td>
         </tr>
         {% else %}
-        <tr><td colspan="5" class="muted">مفيش مريضات في المجموعة دي.</td></tr>
+        <tr><td colspan="5" class="muted">لا يوجد مريضات في المجموعة دي.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -58,7 +58,7 @@
         <td class="num">{{ b.email_sent }}</td><td class="num">{{ b.wa_sent }}</td><td class="small">{{ b.user }}</td>
         <td><a class="mini" href="/offers/batch/{{ b.id }}">فتح</a></td></tr>
       {% else %}
-      <tr><td colspan="7" class="muted">مفيش دفعات لسه.</td></tr>
+      <tr><td colspan="7" class="muted">لا يوجد دفعات لسه.</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -25,7 +25,7 @@
           <div class="row" style="gap:5px;align-items:center;margin-bottom:4px;flex-wrap:wrap">
             <span class="small" style="min-width:74px">{{ label }}</span>
             {% if kind == 'presc' %}
-            <a class="mini" href="/sessions/{{ r.id }}/prescription.pdf" target="_blank" rel="noopener">PDF</a>
+            <a class="mini" href="/sessions/{{ r.id }}/prescription.pdf" target="_blank" rel="noopener">تنزيل (PDF)</a>
             {% endif %}
             {% if r.pphone %}
             <a class="mini" href="https://wa.me/{{ wa_number(r.pphone) }}?text={{ quote(wa_texts.get(r.id, {}).get(kind, '')) }}"
@@ -47,7 +47,7 @@
         </td>
       </tr>
     {% else %}
-      <tr><td colspan="7" class="small muted" style="text-align:center;padding:16px">مفيش جلسات مستنية الإرسال.</td></tr>
+      <tr><td colspan="7" class="small muted" style="text-align:center;padding:16px">لا توجد جلسات في انتظار الإرسال.</td></tr>
     {% endfor %}
     </tbody>
   </table>

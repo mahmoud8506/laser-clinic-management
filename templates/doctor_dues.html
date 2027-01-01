@@ -36,8 +36,8 @@
               <option value="name" {{ 'selected' if sort=='name' }}>ترتيب: الاسم</option>
             </select>
           </form>
-          <a class="pill" href="/dues.xlsx?p={{ period }}{{ ('&d=' ~ sel_doc) if sel_doc else '' }}{{ ('&sort=' ~ sort) if sort else '' }}">Excel</a>
-          <a class="pill" href="/dues.pdf?p={{ period }}{{ ('&d=' ~ sel_doc) if sel_doc else '' }}{{ ('&sort=' ~ sort) if sort else '' }}">PDF</a>
+          <a class="pill" href="/dues.xlsx?p={{ period }}{{ ('&d=' ~ sel_doc) if sel_doc else '' }}{{ ('&sort=' ~ sort) if sort else '' }}">تنزيل (Excel)</a>
+          <a class="pill" href="/dues.pdf?p={{ period }}{{ ('&d=' ~ sel_doc) if sel_doc else '' }}{{ ('&sort=' ~ sort) if sort else '' }}">تنزيل (PDF)</a>
         </div></div>
       <table class="tbl">
         <thead><tr><th>الطبيب</th><th>جلسات</th><th>إجمالي الجلسات</th><th>مستهلكات</th><th>الأساس</th>
@@ -121,7 +121,7 @@
         </div>
         <label class="flabel" style="margin-top:8px">ملاحظة على الفاتورة (اختياري)</label>
         <input name="note" placeholder="مثلاً: تسليم مستحقات شهر ديسمبر">
-        <button class="btn sm" style="width:100%;margin-top:8px">تسليم وإصدار الفاتورة PDF</button>
+        <button class="btn sm" style="width:100%;margin-top:8px">تسليم وإصدار الفاتورة (PDF)</button>
       </form>
       {% if handovers %}
       <div style="padding:0 16px 14px">
@@ -147,7 +147,7 @@
             <span class="num small">{{ fmt(p.amount) }}</span>
             <a class="mini" href="/payouts/{{ p.id }}/voucher.pdf" target="_blank" rel="noopener">سند</a></div></div>
         {% endfor %}
-        {% if not last %}<div class="small muted">مفيش صرف مسجل</div>{% endif %}
+        {% if not last %}<div class="small muted">لا يوجد صرف مسجل</div>{% endif %}
       </div>
     </div>
   </div>

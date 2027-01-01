@@ -28,7 +28,7 @@
             <a class="mini gh" href="/session/new?appt={{ a.id }}">{{ 'كمّلي الجلسة' if a.status=='in_session' else 'بدء الجلسة' }}</a>
             {% else %}<a class="mini" href="/patients/{{ a.patient_id }}/clinical">الملف</a>{% endif %}</td></tr>
         {% endfor %}
-        {% if not rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:18px">مفيش مواعيد اليوم</td></tr>{% endif %}
+        {% if not rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:18px">لا توجد مواعيد اليوم</td></tr>{% endif %}
         </tbody>
       </table>
     </div>
@@ -46,7 +46,7 @@
         </div>
         {% endfor %}
         {% endfor %}
-        {% if not groups %}<div class="small muted">مفيش مواعيد قادمة</div>{% endif %}
+        {% if not groups %}<div class="small muted">لا توجد مواعيد قادمة</div>{% endif %}
       </div>
     </div>
     <div class="panel">

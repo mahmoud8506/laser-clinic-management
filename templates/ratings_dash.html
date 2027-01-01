@@ -87,7 +87,7 @@
         <tr><td>{{ d.name }}</td><td class="num">{{ d.n }}</td><td class="num">{{ d.a_session }}</td>
           <td class="num">{{ d.a_staff }}</td><td class="num">{{ d.a_place }}</td><td class="num">{{ d.a_treatment }}</td>
           <td>{{ stars(d.avg) }} <span class="num">{{ d.avg }}</span></td></tr>
-        {% else %}<tr><td colspan="7" class="muted">مفيش تقييمات في الفترة دي.</td></tr>{% endfor %}
+        {% else %}<tr><td colspan="7" class="muted">لا توجد تقييمات في الفترة دي.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
@@ -100,7 +100,7 @@
         {% set avg = (r.r_session + r.r_staff + r.r_place + r.r_treatment) / 4 %}
         <tr><td class="num">{{ r.created_at[:10] }}</td><td>{{ r.pname }}</td><td>{{ r.dname or '—' }}</td>
           <td>{{ stars(avg) }}</td><td class="small ink2">{{ r.note }}</td></tr>
-        {% else %}<tr><td colspan="5" class="muted">مفيش ملاحظات مكتوبة.</td></tr>{% endfor %}
+        {% else %}<tr><td colspan="5" class="muted">لا يوجد ملاحظات مكتوبة.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
@@ -116,7 +116,7 @@
       <tr><td class="num">{{ r.created_at[:10] }}</td><td>{{ r.pname }}</td><td>{{ r.dname or '—' }}</td>
         <td class="num">{{ r.r_session }}</td><td class="num">{{ r.r_staff }}</td><td class="num">{{ r.r_place }}</td>
         <td class="num">{{ r.r_treatment }}</td><td>{{ stars(avg) }}</td><td class="small ink2">{{ r.note or '—' }}</td></tr>
-      {% else %}<tr><td colspan="9" class="muted">مفيش تقييمات في الفترة دي.</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="9" class="muted">لا توجد تقييمات في الفترة دي.</td></tr>{% endfor %}
     </tbody>
   </table>
 </div>

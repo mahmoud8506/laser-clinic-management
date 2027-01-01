@@ -16,7 +16,7 @@
       <a class="mini {{ 'go' if src=='followup' }}" href="/reports/visits?p={{ p }}&from={{ frm }}&to={{ to }}&src=followup">متابعة</a>
       <a class="mini" href="/reports/visits?p={{ p }}&from={{ frm }}&to={{ to }}">الكل</a>
       <a class="mini" href="/ref-doctors">الأطباء المحوّلون</a>
-      <a class="mini" href="/reports/visits.xlsx?p={{ p }}&from={{ frm }}&to={{ to }}&src={{ src }}">Excel</a>
+      <a class="mini" href="/reports/visits.xlsx?p={{ p }}&from={{ frm }}&to={{ to }}&src={{ src }}">تنزيل (Excel)</a>
     </div></div>
   <div class="tblwrap"><table class="tbl">
     <thead><tr><th>التاريخ</th><th>الوقت</th><th>المريضة</th><th>الخدمة</th><th>الطبيبة</th><th>مصدر الحالة</th><th>الطبيب المحوّل</th><th>نسبته</th><th>السعر</th></tr></thead>
@@ -32,7 +32,7 @@
       <td class="num">{% if r.share_override %}{{ '%g'|format(r.share_override) }}%{% else %}—{% endif %}</td>
       <td class="num">{{ fmt(r.price) }}</td></tr>
     {% endfor %}
-    {% if not d.rows %}<tr><td colspan="9" class="small muted" style="text-align:center;padding:14px">مفيش زيارات في الفترة دي</td></tr>{% endif %}
+    {% if not d.rows %}<tr><td colspan="9" class="small muted" style="text-align:center;padding:14px">لا يوجد زيارات في الفترة دي</td></tr>{% endif %}
     </tbody></table></div>
 </div>
 {% endblock %}

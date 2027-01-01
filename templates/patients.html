@@ -33,7 +33,7 @@
             <div><div class="tname" style="font-size:11.5px">{{ p.name }}{{ wa_icon(p.phone, p.name) }}</div><div class="tsub">ملف {{ p.code }}</div></div></div></td>
           <td class="small ltr">{{ p.phone }}</td>
           <td class="small muted">{{ p.category }}</td>
-          <td class="small">{% if not p.password_hash %}<span class="tiny muted">مفيش حساب</span>{% elif p.account_active is none or p.account_active %}<span class="badge b-done"><i></i>مفعّل</span>{% else %}<span class="badge b-cancel"><i></i>موقوف</span>{% endif %}</td>
+          <td class="small">{% if not p.password_hash %}<span class="tiny muted">لا يوجد حساب</span>{% elif p.account_active is none or p.account_active %}<span class="badge b-done"><i></i>مفعّل</span>{% else %}<span class="badge b-cancel"><i></i>موقوف</span>{% endif %}</td>
           <td class="small num">{{ day_ar(p.last_visit) if p.last_visit else '—' }}</td>
           <td class="num">{{ p.pkgs or '—' }}</td>
           <td><div class="row" style="gap:4px"><a class="mini" href="{{ '/patients/%d/sessions'|format(p.id) if user.role=='secretary' else '/patients/%d'|format(p.id) }}">فتح</a>
@@ -44,7 +44,7 @@
             {% endif %}</div></td>
         </tr>
         {% endfor %}
-        {% if not rows %}<tr><td colspan="7" class="small muted" style="text-align:center;padding:18px">مفيش نتائج</td></tr>{% endif %}
+        {% if not rows %}<tr><td colspan="7" class="small muted" style="text-align:center;padding:18px">لا يوجد نتائج</td></tr>{% endif %}
         </tbody>
       </table>
     </div>

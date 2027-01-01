@@ -15,7 +15,7 @@
       <td><a class="mini" href="/sessions/{{ s.id }}/report">تقرير</a>
         <a class="mini" href="/sessions/{{ s.id }}/prescription.pdf" target="_blank" rel="noopener">روشتة</a></td></tr>
     {% endfor %}
-    {% if not rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:18px">مفيش جلسات مسجلة</td></tr>{% endif %}
+    {% if not rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:18px">لا توجد جلسات مسجلة</td></tr>{% endif %}
     </tbody>
   </table>
 </div>
