@@ -1056,7 +1056,7 @@ def login():
             session['uid'] = u['id']
             log_action('دخول', 'تسجيل دخول بالنظام', user=u)
             return redirect(url_for('home'))
-        flash('الكود غير صحيح — جرّب تاني', 'err')
+        flash('الكود غير صحيح — حاول مرة أخرى', 'err')
     return render_template('login.html', brand=setting('center_name'), version=setting('version'),
                            phone=setting('center_phone'), logo_file=setting('logo_file'),
                            phones=[x.strip() for x in (setting('center_phones') or setting('center_phone') or '').replace('·', ',').replace('\n', ',').split(',') if x.strip()])
