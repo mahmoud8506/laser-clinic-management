@@ -897,8 +897,8 @@ body.tpl-noir .hdr{padding:20px 20px 16px;border-bottom:1px solid #F0E7D9}
 <div class="hero">
   <div class="in">
     <div class="pill"><i></i> مفتوح الآن{% if area %} · {{ area }}{% endif %}</div>
-    <div class="tagline">جمالك يبدأ من هنا</div>
-    <h1>{{ headline_pre }}<span>{{ brand_disp }}</span></h1>
+    <div class="tagline">عيادة جلدية وليزر</div>
+    <h1>{{ headline_pre|trim }} هنا</h1>
     <p>{{ blurb }}</p>
     <div class="btns">
       <a class="cta" href="{{ booking_url }}">احجزي الآن <svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a>
@@ -907,7 +907,6 @@ body.tpl-noir .hdr{padding:20px 20px 16px;border-bottom:1px solid #F0E7D9}
   </div>
   <div class="heroimg{% if not imgs.banner_custom %} dev{% endif %}">
     <img src="{{ imgs.banner }}" alt="{{ brand_disp }}" width="1200" height="760" fetchpriority="high">
-    <span class="tag">من داخل العيادة</span>
   </div>
 </div>
 
