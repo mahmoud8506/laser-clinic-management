@@ -86,7 +86,7 @@
         <label class="flabel" style="margin-top:8px">ملاحظة</label>
         <input name="note">
         <div class="formrow" style="margin-top:8px">
-          <div><label class="flabel">دفعها</label><input name="paid_by" value="{{ user.name }}"></div>
+          <div><label class="flabel">دفعها</label><input name="paid_by" value="{{ fname(user.name) }}"></div>
           <div><label class="flabel">يوم الشهر (لو متكرر)</label><input name="recur_day" value="1" class="num"></div>
         </div>
         <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px">

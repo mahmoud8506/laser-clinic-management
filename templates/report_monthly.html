@@ -33,7 +33,7 @@
   <div class="kpi"><div class="ki" style="background:var(--amber-l);color:var(--amber)">{{ ic('clock',18) }}</div>
     <div><div class="kl">متبقي (مواعيد مفتوحة)</div><div class="kv num">{{ fmt(d.open_value) }}</div><div class="kc">{{ currency }}</div></div></div>
   <div class="kpi"><div class="ki" style="background:var(--rose-l);color:var(--rose-d)">{{ ic('alert',18) }}</div>
-    <div><div class="kl">مجتش + إلغاء</div><div class="kv num">{{ d.no_show + d.cancelled }}</div><div class="kc">{{ d.no_show }} مجتش · {{ d.cancelled }} إلغاء</div></div></div>
+    <div><div class="kl">لم تحضر + إلغاء</div><div class="kv num">{{ d.no_show + d.cancelled }}</div><div class="kc">{{ d.no_show }} لم تحضر · {{ d.cancelled }} إلغاء</div></div></div>
   <div class="kpi"><div class="ki" style="background:var(--amber-l);color:var(--amber)">{{ ic('star',18) }}</div>
     <div><div class="kl">متوسط التقييم</div><div class="kv num">{{ d.avg_rating }}/5</div><div class="kc">{{ d.ratings|length }} تقييم</div></div></div>
 </div>
@@ -48,7 +48,7 @@
       <tr><td>المستهلكات</td><td class="num">{{ fmt(d.cost) }} {{ currency }}</td><td class="num">{{ fmt(d.prev.cost) }} {{ currency }}</td><td>{{ diff(d.cost, d.prev.cost) }}</td></tr>
       <tr><td>مستحقات الأطباء</td><td class="num">{{ fmt(d.dues_total) }} {{ currency }}</td><td class="num">{{ fmt(d.prev.dues_total) }} {{ currency }}</td><td>{{ diff(d.dues_total, d.prev.dues_total) }}</td></tr>
       <tr class="tot"><td>صافي الإيراد</td><td class="num">{{ fmt(d.net_rev) }} {{ currency }}</td><td class="num">{{ fmt(d.prev.net_rev) }} {{ currency }}</td><td>{{ diff(d.net_rev, d.prev.net_rev) }}</td></tr>
-      <tr><td>مواعيد مجتش + إلغاء</td><td class="num">{{ d.no_show + d.cancelled }}</td><td class="num">{{ d.prev.no_show + d.prev.cancelled }}</td><td>{{ diff(d.no_show + d.cancelled, d.prev.no_show + d.prev.cancelled) }}</td></tr>
+      <tr><td>مواعيد لم تحضر + إلغاء</td><td class="num">{{ d.no_show + d.cancelled }}</td><td class="num">{{ d.prev.no_show + d.prev.cancelled }}</td><td>{{ diff(d.no_show + d.cancelled, d.prev.no_show + d.prev.cancelled) }}</td></tr>
       <tr><td>متوسط التقييم</td><td class="num">{{ d.avg_rating }}/5</td><td class="num">{{ d.prev.avg_rating }}/5</td><td>{{ diff(d.avg_rating, d.prev.avg_rating) }}</td></tr>
     </tbody>
   </table>
@@ -79,7 +79,7 @@
         <tr><td>حجوزات جديدة</td><td class="num">{{ d.made }}</td></tr>
         <tr><td>مواعيد مؤكدة</td><td class="num">{{ d.confirmed }}</td></tr>
         <tr><td>إلغاء</td><td class="num">{{ d.cancelled }}</td></tr>
-        <tr><td>مواعيد مجتش</td><td class="num">{{ d.no_show }}</td></tr>
+        <tr><td>مواعيد لم تحضر</td><td class="num">{{ d.no_show }}</td></tr>
         <tr><td>تأجيل من لينك المريضة</td><td class="num">{{ d.resched }}</td></tr>
         <tr><td>تأكيدات من لينك المريضة</td><td class="num">{{ d.confirm_clicks }}</td></tr>
         <tr><td>تسجيل دخول للنظام</td><td class="num">{{ d.logins_n }}</td></tr>
@@ -153,7 +153,7 @@
   </div>
   <div class="rsec">
     <div class="ph"><div class="t">أداء الأطباء</div><div class="s">{{ d.label }}</div></div>
-    <table class="tbl z"><thead><tr><th>الطبيب</th><th>جلسات</th><th>الإيراد</th><th>مجتش</th><th>التقييم</th></tr></thead>
+    <table class="tbl z"><thead><tr><th>الطبيب</th><th>جلسات</th><th>الإيراد</th><th>لم تحضر</th><th>التقييم</th></tr></thead>
       <tbody>
         {% for p in d.perf %}
         <tr><td>{{ p.name }}</td><td class="num">{{ p.sessions }}</td><td class="num">{{ fmt(p.gross) }} {{ currency }}</td>

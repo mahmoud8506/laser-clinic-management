@@ -22,7 +22,7 @@
     <tr>
       <td><span class="badge {{ 'b-arrived' if a.kind in ('stock','rating','rating_low','no_show') else 'b-done' }}"><i></i>{{ kind_label.get(a.kind, 'تنبيه') }}</span></td>
       <td><a href="{{ alert_link(a) }}" style="color:inherit;text-decoration:none">
-        <div class="tname" style="font-size:11.5px">{{ a.title }}</div>
+        <div class="tname" style="font-size:11.5px">{{ a.title|denabbr }}</div>
         <div class="tsub">{{ a.body }}</div></a></td>
       <td class="small num ltr">{{ ar_ts(a.ts) }}</td>
       <td>{% if a.seen %}<span class="small muted">مقروء</span>{% else %}<span class="badge b-arrived"><i></i>جديد</span>{% endif %}</td>

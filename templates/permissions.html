@@ -138,11 +138,11 @@
 {% for u in users_list %}
 {% set g = grid[u.id] %}
 <div class="ucard{% if request.args.get('u')|int == u.id %} open{% endif %}" data-card data-uid="{{ u.id }}" data-role="{{ u.role }}" data-active="{{ 1 if u.active else 0 }}"
-     data-search="{{ u.name }} {{ u.username }} {{ role_labels.get(u.role, u.role) }}">
+     data-search="{{ fname(u.name) }} {{ u.username }} {{ role_labels.get(u.role, u.role) }}">
   <div class="uhead">
-    <div class="uava">{{ u.name[:2] }}</div>
+    <div class="uava">{{ fname(u.name)[:2] }}</div>
     <div>
-      <div class="uname">{{ u.name }}{% if u.id == me_id %} <span class="pill">أنا</span>{% endif %}</div>
+      <div class="uname">{{ fname(u.name) }}{% if u.id == me_id %} <span class="pill">أنا</span>{% endif %}</div>
       <div class="usub">{{ u.username }} · {{ role_labels.get(u.role, u.role) }}</div>
     </div>
     <div class="umeta">

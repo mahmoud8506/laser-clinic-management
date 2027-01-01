@@ -62,7 +62,11 @@
       </form>
     </div>
     <div class="panel">
-      <div class="ph"><div><div class="t">إيميلات المريضات (SMTP)</div><div class="s">{{ 'شغال' if s.email_enabled=='1' else 'مقفول' }}</div></div></div>
+      <div class="ph"><div><div class="t">إيميلات المريضات وإشعارات الإدارة (SMTP)</div><div class="s">{{ 'شغال' if s.email_enabled=='1' else 'مقفول' }}</div></div></div>
+      {% set ms = mail_state() %}
+      <div style="margin:0 16px 10px;padding:8px 12px;border-radius:10px;font-size:11px;font-weight:600;
+                  background:{{ '#EFF7EF' if ms.ok else '#FDF3E7' }};border:1px solid {{ '#CFE4CF' if ms.ok else '#F0D9B5' }};
+                  color:{{ '#2F6B3A' if ms.ok else '#8A5A12' }}">حالة الإيميل: {{ ms.text }}</div>
       <form method="post" action="/email/settings" style="padding:12px 16px">
         <div class="formrow">
           <div><label class="flabel">السيرفر</label><input name="smtp_host" value="{{ s.smtp_host }}" class="ltr"></div>
@@ -72,6 +76,8 @@
         <input name="smtp_user" value="{{ s.smtp_user }}" class="ltr" placeholder="noor.laser.center@gmail.com">
         <label class="flabel" style="margin-top:8px">إيميل الإدارة (تنبيهات المخزون — ممكن أكتر من عنوان بفاصلة)</label>
         <input name="alert_emails" value="{{ s.alert_emails }}" class="ltr" placeholder="owner@example.com, manager@example.com">
+        <label class="flabel" style="margin-top:8px">إيميل مدير البرنامج (بيوصله إيميل عند إنهاء كل جلسة)</label>
+        <input name="close_email" value="{{ s.close_email or '' }}" class="ltr" placeholder="manager@example.com">
         <div class="formrow" style="margin-top:8px">
           <div><label class="flabel">التشفير</label>
             <select name="smtp_tls"><option value="ssl" {{ 'selected' if s.smtp_tls != 'starttls' }}>SSL (465)</option>

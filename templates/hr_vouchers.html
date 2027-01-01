@@ -16,7 +16,7 @@
       </select></div>
     <div><label class="flabel">الموظف</label>
       <select name="u" style="min-width:170px"><option value="">كل الموظفين</option>
-        {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if uid == u.id }}>{{ u.name }}</option>{% endfor %}
+        {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if uid == u.id }}>{{ fname(u.name) }}</option>{% endfor %}
       </select></div>
     <button class="btn sm">{{ ic('filter',15) }} عرض</button>
     {% if month or uid %}<a class="mini" href="/hr/vouchers">مسح الفلتر</a>{% endif %}

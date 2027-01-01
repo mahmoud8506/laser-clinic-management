@@ -12,7 +12,8 @@
       <td class="tname" style="font-size:11.5px">{{ s.pname }}</td>
       <td class="small">{{ s.sname }}</td>
       <td class="small muted">{{ (s.notes or s.report or '—')[:70] }}</td>
-      <td><a class="mini" href="/sessions/{{ s.id }}/report">تقرير</a></td></tr>
+      <td><a class="mini" href="/sessions/{{ s.id }}/report">تقرير</a>
+        <a class="mini" href="/sessions/{{ s.id }}/prescription.pdf" target="_blank" rel="noopener">روشتة</a></td></tr>
     {% endfor %}
     {% if not rows %}<tr><td colspan="5" class="small muted" style="text-align:center;padding:18px">مفيش جلسات مسجلة</td></tr>{% endif %}
     </tbody>

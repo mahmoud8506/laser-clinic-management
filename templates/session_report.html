@@ -7,6 +7,12 @@
 <style>
 .sheet{max-width:640px;margin:24px auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 28px;box-shadow:var(--sh)}
 .rowline{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line2);font-size:12px}
+@media (max-width:600px){
+  .sheet{padding:16px 14px;margin:12px auto;border-radius:14px}
+  .rowline{font-size:11px;padding:6px 0}
+  .sheet p,.sheet div{font-size:11.5px}
+  .sheet h1,.sheet h2,.sheet h3{font-size:13px}
+}
 @media print{.noprint{display:none}.sheet{box-shadow:none;border:0;margin:0;padding:0}}
 </style></head><body>
 {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}
@@ -14,6 +20,16 @@
   {% for c,m in msgs %}<div class="flash {{c}}">{{ m }}</div>{% endfor %}
 </div>
 {% endif %}{% endwith %}
+{% if s.finished_at %}
+<div class="noprint" style="max-width:640px;margin:10px auto 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  <span class="tiny muted">الجلسة مقفولة{% if s.finished_by %} — قفلها {{ s.finished_by }}{% endif %}</span>
+  {% if user and user.role in ('manager','doctor') %}
+  <form method="post" action="/sessions/{{ s.id }}/reopen" style="margin:0">
+    <button class="mini">إعادة فتح الجلسة</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
 <div class="sheet">
   <div style="display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px">
     <div class="logo" style="width:44px;height:44px">{{ LOGO }}</div>
@@ -118,7 +134,11 @@
           القيم اللي بتيجي من القائمة اقتراح بس: عدّل الجرعة والمرات والمدة والتعليمات براحتك للحالة دي — التعديل مبيأثرش على القيمة الافتراضية المحفوظة.</div>
       </form>
       {% if meds %}
-      <div style="margin-top:10px">
+      <div class="spread" style="align-items:center;gap:8px;margin-top:12px;padding-top:9px;border-top:1px solid var(--line2);flex-wrap:wrap">
+        <div class="flabel" style="margin:0">الأدوية المضافة <span class="num" style="color:var(--rose)">({{ meds|length }})</span></div>
+        <div class="tiny muted" style="flex:1 1 100px;min-width:0">{{ meds|map(attribute='name')|join(' · ') }}</div>
+      </div>
+      <div>
         {% for m in meds %}
         <form method="post" action="/sessions/{{ s.id }}/meds/{{ m.id }}/save"
               style="border-top:1px solid var(--line2);padding:8px 0">
@@ -157,13 +177,41 @@
         {% endfor %}
       </div>
       {% else %}<div class="tiny muted" style="margin-top:8px">مفيش أدوية مضافة للجلسة دي.</div>{% endif %}
+
+    <div style="margin-top:12px;border-top:1px solid var(--line2);padding-top:10px">
+      <div class="spread" style="align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="flabel" style="margin:0">الروشتة{% if presc_no %} <span class="tiny muted">· رقم {{ presc_no }}</span>{% endif %}</div>
+        <div class="row noprint" style="gap:6px;flex-wrap:wrap">
+          <a class="btn sm" href="/sessions/{{ s.id }}/prescription.pdf?save=1" target="_blank" rel="noopener">طباعة الروشتة</a>
+          <a class="mini" href="/sessions/{{ s.id }}/prescription.pdf?lang=en" target="_blank" rel="noopener">English</a>
+          {% if presc_wa %}<a class="mini" href="{{ presc_wa }}" target="_blank" rel="noopener" title="واتساب" aria-label="واتساب"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;fill:#25D366"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm4.52 12.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.13-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg></a>{% endif %}
+        </div>
+      </div>
+      {% if meds %}
+      <table class="tbl" style="margin-top:8px">
+        <thead><tr><th>الدواء</th><th>الجرعة</th><th>التكرار</th><th>المدة</th><th>الاستخدام</th></tr></thead>
+        <tbody>
+        {% for m in meds %}
+          <tr><td class="tname">{{ m.name }}</td><td class="small">{{ m.dose or '—' }}</td>
+            <td class="small">{{ m.freq or '—' }}</td><td class="small">{{ m.dur or '—' }}</td>
+            <td class="small muted">{{ m.usage or '—' }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="tiny muted" style="margin-top:6px">مفيش أدوية — ضيف من قسم «العلاج / الأدوية» فوق، والروشتة هتتطبع بيهم.</div>
+      {% endif %}
+    </div>
     </div>
     {% if s.treatment %}
     <div class="tiny muted" style="margin:-2px 0 8px">علاج قديم متسجل كنص: {{ s.treatment }}</div>
     {% endif %}
     <label class="flabel" style="margin-top:10px">تقرير الجلسة</label>
     <textarea name="report" style="min-height:90px">{{ s.report or '' }}</textarea>
-    <label class="flabel" style="margin-top:10px">تعليمات ما بعد الجلسة (بتتبعت للمريضة)</label>
+    <div class="spread" style="align-items:center;gap:8px;margin-top:10px">
+      <label class="flabel" style="margin:0">تعليمات ما بعد الجلسة (بتتبعت للمريضة)</label>
+      {% if wa_after %}<a class="mini noprint" href="{{ wa_after }}" target="_blank" rel="noopener" title="ابعت التعليمات واتساب" aria-label="واتساب التعليمات"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:13px;height:13px;fill:#25D366"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm4.52 12.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.13-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg> واتساب</a>{% endif %}
+    </div>
     <div class="tiny muted" style="margin:-2px 0 4px">أي تعديل هنا بيتحفظ مع الجلسة دي بس — تعليمات الخدمة الأصلية في الإعدادات مش بتتغير.</div>
     {% if svc and (svc.prep or svc.aftercare) %}
     <div class="pills" style="margin:2px 0 6px">
@@ -250,8 +298,11 @@
 
   {% if svc and svc.prep %}
   <div style="margin-top:16px;border-top:1px solid var(--line2);padding-top:12px">
-    <div class="kufi" style="font-size:12px;margin-bottom:4px">تعليمات قبل الجلسة القادمة</div>
-    <div class="small ink2" style="line-height:1.9">{{ svc.prep }}</div>
+    <div class="spread" style="align-items:center;gap:8px">
+      <div class="kufi" style="font-size:12px;margin-bottom:4px">تعليمات قبل الجلسة القادمة</div>
+      {% if wa_before %}<a class="mini noprint" href="{{ wa_before }}" target="_blank" rel="noopener" title="ابعت تعليمات قبل الجلسة واتساب" aria-label="واتساب قبل الجلسة"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:13px;height:13px;fill:#25D366"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm4.52 12.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.13-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg> واتساب</a>{% endif %}
+    </div>
+    <div class="small ink2" style="line-height:1.9">{{ s.beforecare or svc.prep }}</div>
   </div>
   {% endif %}
 

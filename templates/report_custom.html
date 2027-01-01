@@ -32,7 +32,7 @@
   <div class="kpi"><div class="ki" style="background:var(--amber-l);color:var(--amber)">{{ ic('clock',18) }}</div>
     <div><div class="kl">مستحقات الأطباء</div><div class="kv num">{{ fmt(d.dues_total) }}</div><div class="kc">{{ currency }}</div></div></div>
   <div class="kpi"><div class="ki" style="background:var(--rose-l);color:var(--rose-d)">{{ ic('alert',18) }}</div>
-    <div><div class="kl">مجتش + إلغاء</div><div class="kv num">{{ d.no_show + d.cancelled }}</div><div class="kc">{{ d.no_show }} مجتش · {{ d.cancelled }} إلغاء</div></div></div>
+    <div><div class="kl">لم تحضر + إلغاء</div><div class="kv num">{{ d.no_show + d.cancelled }}</div><div class="kc">{{ d.no_show }} لم تحضر · {{ d.cancelled }} إلغاء</div></div></div>
   <div class="kpi"><div class="ki" style="background:var(--amber-l);color:var(--amber)">{{ ic('star',18) }}</div>
     <div><div class="kl">متوسط التقييم</div><div class="kv num">{{ d.avg_rating }}/5</div><div class="kc">{{ d.ratings|length }} تقييم</div></div></div>
 </div>

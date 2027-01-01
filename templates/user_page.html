@@ -1,4 +1,4 @@
-{% extends 'base_desk.html' %}{% block pagetitle %}بيانات الموظف · {{ u.name }}{% endblock %}
+{% extends 'base_desk.html' %}{% block pagetitle %}بيانات الموظف · {{ fname(u.name) }}{% endblock %}
 {% block content %}
 <div class="rhead">
   <div><div class="rt">بيانات الموظف</div>
@@ -11,7 +11,7 @@
   <div style="padding:12px 16px">
     <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)"><span class="small muted">اسم المستخدم</span><span class="small ltr">{{ u.username }}</span></div>
     <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)"><span class="small muted">الموبايل</span>
-      <span class="small ltr">{{ u.phone or '—' }}{% if u.phone %} {{ wa_icon(u.phone, u.name) }}{% endif %}</span></div>
+      <span class="small ltr">{{ u.phone or '—' }}{% if u.phone %} {{ wa_icon(u.phone, fname(u.name)) }}{% endif %}</span></div>
     {% if u.address %}<div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)"><span class="small muted">العنوان</span><span class="small">{{ u.address }}</span></div>{% endif %}
     <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)"><span class="small muted">كود الدخول</span><span class="small num">{{ u.pin }}</span></div>
     <div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line2)"><span class="small muted">المركز</span><span class="small">{{ center.name if center else 'كل المراكز' }}</span></div>

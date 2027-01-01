@@ -26,7 +26,7 @@
   <div class="kpi"><div class="ki" style="background:var(--amber-l);color:var(--amber)">{{ ic('clock',18) }}</div>
     <div><div class="kl">المتبقي</div><div class="kv num">{{ fmt(d.remaining) }}</div><div class="kc">{{ currency }}</div></div></div>
   <div class="kpi"><div class="ki" style="background:var(--rose-l);color:var(--rose-d)">{{ ic('alert',18) }}</div>
-    <div><div class="kl">مجتش + إلغاء</div><div class="kv num">{{ d.no_show + d.cancelled }}</div><div class="kc">{{ d.no_show }} مجتش · {{ d.cancelled }} إلغاء</div></div></div>
+    <div><div class="kl">لم تحضر + إلغاء</div><div class="kv num">{{ d.no_show + d.cancelled }}</div><div class="kc">{{ d.no_show }} لم تحضر · {{ d.cancelled }} إلغاء</div></div></div>
   <div class="kpi"><div class="ki" style="background:var(--amber-l);color:var(--amber)">{{ ic('star',18) }}</div>
     <div><div class="kl">متوسط التقييم</div><div class="kv num">{{ d.avg_rating }}/5</div><div class="kc">{{ d.ratings|length }} تقييم</div></div></div>
 </div>
@@ -59,7 +59,7 @@
         <tr><td>إلغاء</td><td class="num">{{ d.cancelled }}</td></tr>
         <tr><td>تأجيل</td><td class="num">{{ d.resched }}</td></tr>
         <tr><td>تأكيدات من لينك المريضة</td><td class="num">{{ d.confirm_clicks }}</td></tr>
-        <tr><td>مواعيد مجتش</td><td class="num">{{ d.no_show }}</td></tr>
+        <tr><td>مواعيد لم تحضر</td><td class="num">{{ d.no_show }}</td></tr>
         <tr><td>باقات محتاجة تجديد</td><td class="num">{{ d.renew }}</td></tr>
       </tbody>
     </table>
@@ -71,7 +71,7 @@
       <thead><tr><th>المستخدم</th><th>الدور</th><th>الوقت</th></tr></thead>
       <tbody>
         {% for r in d.logins %}
-        <tr><td>{{ r.user_name }}</td><td>{{ role_ar(r.role) }}</td><td class="num">{{ r.ts[11:16] }}</td></tr>
+        <tr><td>{{ fname(r.user_name) }}</td><td>{{ role_ar(r.role) }}</td><td class="num">{{ r.ts[11:16] }}</td></tr>
         {% else %}
         <tr><td colspan="3" class="muted">مفيش تسجيل دخول مسجل اليوم.</td></tr>
         {% endfor %}
@@ -170,7 +170,7 @@
 <div class="rsec">
   <div class="ph"><div class="t">أداء الأطباء</div></div>
   <table class="tbl z">
-    <thead><tr><th>الطبيب</th><th>جلسات</th><th>الإيراد</th><th>مجتش</th><th>التقييم</th></tr></thead>
+    <thead><tr><th>الطبيب</th><th>جلسات</th><th>الإيراد</th><th>لم تحضر</th><th>التقييم</th></tr></thead>
     <tbody>
       {% for p in d.perf %}
       <tr><td>{{ p.name }}</td><td class="num">{{ p.sessions }}</td><td class="num">{{ fmt(p.gross) }} {{ currency }}</td>
@@ -256,7 +256,7 @@
   <div class="ph"><div class="t">رسوم وإحصائيات</div><div class="s">آخر 7 أيام · متوسط الجلسة {{ fmt(d.avg_ticket) }} {{ currency }} · أكتر ساعة {{ d.busiest or '—' }}:00 · أعلى خدمة {{ d.top_service.sname if d.top_service else '—' }} · أعلى طبيبة {{ d.top_doc.dname if d.top_doc else '—' }}</div></div>
   {% if charts.get('_note') %}<div class="rnote" style="background:#FBEAEA;border-color:#F0D5D5;color:#B95252">{{ charts.get('_note') }}</div>{% endif %}
   <div style="padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
-    {% for key, cap in [('rev','إيراد آخر 7 أيام'),('docs','الجلسات لكل طبيب'),('bad','مجتش والإلغاء'),('rating','اتجاه التقييم')] %}
+    {% for key, cap in [('rev','إيراد آخر 7 أيام'),('docs','الجلسات لكل طبيب'),('bad','لم تحضر والإلغاء'),('rating','اتجاه التقييم')] %}
     {% if charts.get(key) %}
     <div>
       <div class="tiny muted" style="margin-bottom:4px">{{ cap }}</div>

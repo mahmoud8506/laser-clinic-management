@@ -1,7 +1,7 @@
 {% extends 'base_desk.html' %}{% block pagetitle %}كشف مرتب{% endblock %}
 {% block content %}
 <div class="rhead">
-  <div><div class="rt">كشف مرتب — {{ u.name }}</div>
+  <div><div class="rt">كشف مرتب — {{ fname(u.name) }}</div>
     <div class="rs">{{ role_ar }} · {{ label }} · يوم الاستلام {{ u.salary_day or 1 }}</div></div>
   <div class="racts">
     <form method="get" action="/hr/{{ u.id }}/payslip" class="row" style="gap:6px;margin:0">

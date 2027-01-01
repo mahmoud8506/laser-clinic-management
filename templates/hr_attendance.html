@@ -23,7 +23,7 @@
     <tbody>
     {% for b in board %}
     <tr>
-      <td><a class="tname" href="/users/{{ b.u.id }}" style="font-size:11.5px">{{ b.u.name }}</a>
+      <td><a class="tname" href="/users/{{ b.u.id }}" style="font-size:11.5px">{{ fname(b.u.name) }}</a>
         {% if not b.u.active %}<span class="tiny muted">· موقوف</span>{% endif %}</td>
       <td class="small muted">{{ {'manager':'مدير','secretary':'سكرتيرة','doctor':'طبيبة'}.get(b.u.role, b.u.role) }}</td>
       <td>
@@ -31,7 +31,7 @@
         {% elif b.state == 'out' %}<span class="badge b-done"><i></i>انصرف</span>
         {% elif b.state == 'excused' %}<span class="badge b-booked"><i></i>معتذر</span>
         {% elif b.state == 'leave' %}<span class="badge b-booked"><i></i>إجازة</span>
-        {% else %}<span class="badge b-cancel"><i></i>لسه</span>{% endif %}
+        {% else %}<span class="badge b-cancel"><i></i>لم يحضر</span>{% endif %}
       </td>
       <td class="num ltr small">{{ (b.row.in_at or '')[11:16] if b.row and b.row.in_at else '—' }}</td>
       <td class="num ltr small">{{ (b.row.out_at or '')[11:16] if b.row and b.row.out_at else '—' }}</td>
@@ -71,7 +71,7 @@
     <tbody>
     {% for g in grid %}
     <tr>
-      <td style="position:sticky;right:0;background:#fff;font-size:11px">{{ g.u.name }}</td>
+      <td style="position:sticky;right:0;background:#fff;font-size:11px">{{ fname(g.u.name) }}</td>
       {% for d in g.days %}
       <td class="num" style="padding:2px;text-align:center">
         {% if d.a %}
