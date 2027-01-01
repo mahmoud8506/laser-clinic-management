@@ -50,8 +50,10 @@ a{color:inherit;text-decoration:none}
 .hdr .adm svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .hdr .adm:hover{color:#8F6B34;border-color:#E6D8BE;background:#FFFDF8}
 @media (max-width:520px){
-  .hdr .adm{padding:0 8px;height:32px;gap:0}
-  .hdr .adm .lb{display:none}
+  /* على الموبايل: زرار الدخول يبان واضح باسمه (قفل + «دخول») بدل أيقونة صغيرة */
+  .hdr .adm{padding:0 11px;height:34px;gap:6px;border-color:#E7D9C4;background:#FFFDF8;color:#8F6B34;font-size:12px}
+  .hdr .adm .lb{display:inline}
+  .hdr .adm svg{width:14px;height:14px}
 }
 
 /* ===== شريط المناسبة ===== */
@@ -868,7 +870,7 @@ body.tpl-noir .hdr{padding:20px 20px 16px;border-bottom:1px solid #F0E7D9}
   </div>
   <div class="hact">
   {% if phones %}<a class="call" href="tel:{{ phones[0]|replace(' ','') }}"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg> اتصلي بينا</a>{% endif %}
-  <a class="adm" href="/login" title="دخول الإدارة" aria-label="دخول الإدارة"><svg viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.6" r="1.1"/></svg><span class="lb">دخول الإدارة</span></a>
+  <a class="adm" href="/login" title="دخول الموظفين" aria-label="دخول الموظفين"><svg viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.6" r="1.1"/></svg><span class="lb">دخول</span></a>
   </div>
 </div>
 
