@@ -25,3 +25,7 @@ static/receipts/*
 
 # ملف Python المحمول (بينزّله سكربت البناء تلقائيًا)
 build/python-3.12.8-embed-amd64.zip
+
+# إعداد الوصول من الموبايل (محلي لكل جهاز)
+mobile.cfg
+instance/

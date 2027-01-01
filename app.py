@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """عيادات كاندلز — تطبيق Flask (شاشات الويب)."""
-import os, io, re, json, sqlite3, datetime, shutil, functools, math, calendar, hmac, hashlib
+import os, io, re, json, sys, sqlite3, datetime, shutil, functools, math, calendar, hmac, hashlib
 from flask import (Flask, g, session, redirect, url_for, request, render_template,
                    flash, abort, jsonify, send_from_directory, make_response)
 from markupsafe import Markup, escape as _esc
@@ -25,7 +25,16 @@ import secrets
 
 DB.init()   # ينشئ القاعدة أول مرة ويضيف أي جداول/أعمدة جديدة من غير ما يمسح بيانات
 
-app = Flask(__name__)
+def _frozen_base():
+    """مجلد ملفات البرنامج (قوالب/ستاتيك) — في نسخة exe بيكون داخل الحزمة."""
+    if getattr(sys, 'frozen', False):
+        return getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(sys.executable)))
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+BASE = _frozen_base()
+app = Flask(__name__, template_folder=os.path.join(BASE, 'templates'),
+            static_folder=os.path.join(BASE, 'static'))
 app.secret_key = 'noor-laser-center-local-secret'
 # كوكي الجلسة: SameSite=Lax صريح (بعض المتصفحات بتتصرف غلط لو مش متحدد)، ومش Secure
 # عشان البرنامج بيشتغل محليًا على http كمان.
@@ -3975,6 +3984,65 @@ def offer_queue_sent(qid):
 def offers_status(oid):
     ex("UPDATE offers SET status=? WHERE id=?", (request.form['status'], oid))
     return redirect('/offers')
+
+# ======================= الوصول من الموبايل (شبكة العيادة) =======================
+# البرنامج بيشتغل افتراضيًا على 127.0.0.1 بس. لو المدير شغّل "الوصول من الموبايل"،
+# المشغّل بيقرأ ملف mobile.cfg ويفتح السيرفر على الشبكة المحلية (0.0.0.0) بدل كده.
+MOBILE_FLAG = os.path.join(DB.DATA_DIR, 'mobile.cfg')
+MOBILE_PORT = int(os.environ.get('CANDLES_PORT') or 5055)
+
+
+def mobile_enabled():
+    return os.path.exists(MOBILE_FLAG)
+
+
+def mobile_url():
+    return 'http://%s:%d/' % (lan_ip(), MOBILE_PORT)
+
+
+@app.route('/mobile-access')
+def mobile_access():
+    if not (g.get('user') or {}).get('id'):
+        return redirect('/login')
+    if (g.user or {}).get('role') != 'manager':
+        abort(403)
+    return render_template('mobile_access.html', on=mobile_enabled(), url=mobile_url(),
+                           ip=lan_ip(), port=MOBILE_PORT, active='الإعدادات')
+
+
+@app.route('/mobile-access/toggle', methods=['POST'])
+def mobile_access_toggle():
+    if (g.get('user') or {}).get('role') != 'manager':
+        abort(403)
+    try:
+        if request.form.get('on') == '1':
+            with open(MOBILE_FLAG, 'w', encoding='utf-8') as fh:
+                fh.write('on\n')
+            flash('الوصول من الموبايل اتشغّل — اقفل البرنامج وافتحه تاني عشان يشتغل.', 'ok')
+        else:
+            if os.path.exists(MOBILE_FLAG):
+                os.remove(MOBILE_FLAG)
+            flash('الوصول من الموبايل اتقفل — اقفل البرنامج وافتحه تاني.', 'ok')
+    except Exception as e:
+        flash('مش قادر أعدّل الإعداد: %s' % e, 'err')
+    return redirect('/mobile-access')
+
+
+@app.route('/mobile-access/qr.png')
+def mobile_access_qr():
+    if (g.get('user') or {}).get('role') != 'manager':
+        abort(403)
+    try:
+        import qrcode
+    except Exception:
+        abort(503)
+    img = qrcode.make(mobile_url(), box_size=8, border=2)
+    buf = io.BytesIO()
+    img.save(buf, format='PNG')
+    resp = make_response(buf.getvalue())
+    resp.headers['Content-Type'] = 'image/png'
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
 @app.route('/settings')
 def settings():

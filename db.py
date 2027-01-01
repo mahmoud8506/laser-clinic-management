@@ -1,9 +1,32 @@
 # -*- coding: utf-8 -*-
 """عيادات كاندلز — قاعدة البيانات (SQLite) والبيانات التجريبية."""
-import os, sqlite3, random, datetime, secrets
+import os, sys, sqlite3, random, datetime, secrets
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, 'clinic.db')
+
+
+def _data_dir():
+    """مجلد قاعدة البيانات.
+
+    - نسخة exe (PyInstaller): مجلد instance جنب الملف التنفيذي، عشان البيانات تفضل
+      موجودة بعد أي تحديث للبرنامج وتكون قابلة للنسخ الاحتياطي لوحدها.
+    - تشغيل عادي من السورس أو النسخة المحمولة: نفس مجلد البرنامج (زي ما هو).
+    - CANDLES_DB_DIR يقدر يغيّر المكان لأي وضع.
+    """
+    env = os.environ.get('CANDLES_DB_DIR')
+    if env:
+        return env
+    if getattr(sys, 'frozen', False):
+        return os.path.join(os.path.dirname(os.path.abspath(sys.executable)), 'instance')
+    return BASE_DIR
+
+
+DATA_DIR = _data_dir()
+try:
+    os.makedirs(DATA_DIR, exist_ok=True)
+except Exception:
+    pass
+DB_PATH = os.path.join(DATA_DIR, 'clinic.db')
 
 WEEKDAYS = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد']
 MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس',

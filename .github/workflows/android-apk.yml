@@ -1,0 +1,72 @@
+name: Android APK
+
+# بيبني تطبيق الأندرويد (غلاف WebView بيفتح موقع البرنامج) وينزّله كـ release asset.
+# تشغيل يدوي: Actions → Android APK → Run workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag'
+        required: true
+        default: 'apk-7.15o'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK bits
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          echo "sdk ok"
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APK
+        working-directory: android
+        run: gradle --no-daemon assembleRelease
+
+      - name: Name the artifact
+        run: cp android/app/build/outputs/apk/release/app-release.apk CandlesClinic-Android-7.15o.apk
+
+      - name: Check the APK is a real installable package
+        run: |
+          ls -l CandlesClinic-Android-7.15o.apk
+          unzip -l CandlesClinic-Android-7.15o.apk | grep -q "classes.dex" && echo "dex ok"
+          unzip -l CandlesClinic-Android-7.15o.apk | grep -q "AndroidManifest.xml" && echo "manifest ok"
+          $ANDROID_HOME/build-tools/34.0.0/aapt2 dump badging CandlesClinic-Android-7.15o.apk | head -5
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag }}
+          name: Candles Clinic — Android APK (7.15o)
+          body: |
+            تطبيق الأندرويد لعيادة كاندلز — بيفتح موقع البرنامج (نسخة بايثون) في شاشة كاملة.
+
+            **التثبيت:**
+            1. نزّل `CandlesClinic-Android-7.15o.apk` على الموبايل.
+            2. لو المتصفح أو الموبايل سأل: اسمح بتثبيت التطبيقات من المصدر ده (الإعدادات → التطبيقات → وصول خاص → تثبيت تطبيقات مجهولة).
+            3. افتح الملف واضغط «تثبيت».
+            4. افتح «عيادات كاندلز» — بيفتح على صفحة البداية (landing) بتاعة الموقع.
+
+            **الرجوع:** زرار الرجوع بيرجع في الصفحات اللي اتفتحت زي أي تطبيق؛ ولو مفيش صفحات قبل كده بيقفل التطبيق.
+
+            **تسجيل الخروج:** بعد الخروج التطبيق بيروح لصفحة البداية، وزرار الرجوع مش بيرجع للحساب اللي خرج منه.
+
+            **تغيير عنوان الموقع لاحقًا:** ضغطة طويلة على الركن الأعلى الشمال من الشاشة.
+          files: CandlesClinic-Android-7.15o.apk
