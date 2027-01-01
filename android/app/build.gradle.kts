@@ -11,8 +11,8 @@ android {
         applicationId = "com.candles.clinic"
         minSdk = 23
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "7.16"
     }
 
     buildTypes {
