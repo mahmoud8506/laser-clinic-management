@@ -85,6 +85,8 @@ class MainActivity : AppCompatActivity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             userAgentString = userAgentString + " CandlesClinicApp/1.0"
         }
+        // تصحيح أخطاء الصفحة من داخل التطبيق (chrome://inspect) + بانر يوضّح أي خطأ JS
+        WebView.setWebContentsDebuggingEnabled(true)
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
 
@@ -111,6 +113,19 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
+                // لو السكربتات بتقع جوه الـWebView، البانر ده هيورينا الخطأ بالظبط
+                view.evaluateJavascript(
+                    "(function(){" +
+                    "if(window.__candlesDiag){return;}window.__candlesDiag=true;" +
+                    "window.addEventListener('error',function(e){" +
+                    "var d=document.createElement('div');" +
+                    "d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#B00020;color:#fff;font:12px Tahoma;padding:8px;direction:ltr;white-space:pre-wrap';" +
+                    "d.textContent='JS ERROR: '+(e.message||'')+' @ '+(e.filename||'')+':'+(e.lineno||'');" +
+                    "document.body.appendChild(d);});" +
+                    "document.addEventListener('DOMContentLoaded',function(){" +
+                    "var b=document.getElementById('navToggle');" +
+                    "if(b){b.style.outline='3px solid #25D366';}});" +
+                    "})();", null)
                 if (logoutPending && !isLogoutUrl(url)) {
                     // اتسجّل خروج: نروح لصفحة البداية، ومن غير تاريخ يرجع للاكونت
                     logoutPending = false
