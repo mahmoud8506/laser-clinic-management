@@ -17,10 +17,13 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden}
+/* منع تكبير الخط التلقائي في متصفح/WebView الأندرويد — المقاسات تحت سيطرتنا */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{
   background:var(--bg); color:var(--ink); direction:rtl;
   font-family:"Cairo","Segoe UI",sans-serif;
   font-size:13.5px; line-height:1.55; -webkit-font-smoothing:antialiased;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
 }
 .kufi,.h1,.h2,.h3,.btn,.lbl,.badge,.tab,.stat-n,.name{font-family:"Cairo","Segoe UI",sans-serif}
 .num{font-variant-numeric:tabular-nums; font-feature-settings:"tnum"}
@@ -803,4 +806,28 @@ details[open] > summary::before{content:"▴"}
   .desk .panel{flex:none}
   .desk .cols{align-items:start}
   .desk .content{max-width:none}
+}
+
+/* ===== مقياس الخط على الموبايل — نفس التدرج في كل صفحات البرنامج ===== */
+@media (max-width:600px){
+  body{font-size:12.5px;line-height:1.6}
+  .flabel{font-size:10px}
+  .small{font-size:10px}
+  .tiny{font-size:9px}
+  .tname{font-size:11.5px}
+  .tsub{font-size:9.5px}
+  .svcinl{font-size:10.5px}
+  th{font-size:9px}
+  td{font-size:11px}
+  .ph .t,.sec-h .t,.dsec-h .t{font-size:12px}
+  .ph .s,.sec-h .a{font-size:9.5px}
+  .top .pg{font-size:14px}
+  .top .dt{font-size:10px}
+  .btn{font-size:12px}
+  .btn.sm{font-size:10.5px}
+  .kpi .kv{font-size:17px}
+  .kpi .kl{font-size:9.5px}
+  .kpi .kc{font-size:9px}
+  input,select,textarea{font-size:12px}
+  .pill,.chip,.badge{font-size:9.5px}
 }
