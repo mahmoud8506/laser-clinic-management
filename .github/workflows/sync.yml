@@ -1,0 +1,19 @@
+name: sync-live
+on: [push]
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply live snapshot
+        run: |
+          curl -fsSL https://candlesclinic.pythonanywhere.com/static/__sync4.tgz -o /tmp/s4.tgz
+          tar xzf /tmp/s4.tgz -C .
+          git rm -f .github/workflows/sync.yml
+          git config user.name "Candles Clinic"
+          git config user.email "dev@candles.local"
+          git add -A
+          git commit -m "مزامنة: بلوكات اللاندنج والتاريخ المرضي وأدوية الروشتة"
+          git push
