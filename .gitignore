@@ -22,3 +22,6 @@ __pycache__/
 # مخرجات مولّدة أثناء التشغيل (وصفات/إيصالات)
 static/prescriptions/*
 static/receipts/*
+
+# ملف Python المحمول (بينزّله سكربت البناء تلقائيًا)
+build/python-3.12.8-embed-amd64.zip
