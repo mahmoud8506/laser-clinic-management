@@ -190,6 +190,23 @@ tr[data-st="arrived"]{border-right-color:#4A6E8A}
 tr[data-st="in_session"]{border-right-color:#B07C2A}
 tr[data-st="done"]{border-right-color:#3F7D62}
 tr[data-st="cancelled"]{border-right-color:#A9453F}
+.stcell{display:flex;align-items:center;gap:4px}
+.stf{margin:0;display:inline-flex}
+.stbtn{padding:0;border:0;background:none;cursor:pointer;font-family:inherit}
+.stbtn:hover .badge{filter:brightness(.96)}
+.stundo{width:24px;height:24px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:12px;cursor:pointer;line-height:1}
+.stundo:hover{background:#FBF3E4;color:#B07C2A}
+
+.stpick{position:relative;display:inline-flex;align-items:center}
+.stpick::after{content:"▾";position:absolute;inset:0;display:grid;place-items:center;font-size:10px;color:var(--muted);pointer-events:none;line-height:1}
+.stsel{width:24px;height:24px;border-radius:7px;border:1px solid var(--line);background:#fff;padding:0;font-size:0;color:transparent;cursor:pointer;appearance:none;-webkit-appearance:none;min-width:0}
+.stsel:focus{outline:2px solid var(--rose-l)}
+.stsel.st-booked{background:#F7EEF1;color:#A05C6E;border-color:#EBD3DA}
+.stsel.st-arrived{background:#EEF3F7;color:#4A6E8A;border-color:#D3E0E9}
+.stsel.st-in_session{background:#FBF3E4;color:#B07C2A;border-color:#EEDFC2}
+.stsel.st-done{background:#EDF5F1;color:#3F7D62;border-color:#CFE4D9}
+.stsel.st-cancelled{background:#FBEEED;color:#A9453F;border-color:#EFD3D1}
+.stsel.st-no_show{background:#F4F1F0;color:#7A6A66;border-color:#E2DAD7}
 #apPanel tr[hidden]{display:none !important}
 #apPanel .detrow[hidden]{display:none !important}
 tr.detrow td{background:#FCFAF9;font-size:11.5px;color:var(--ink2);padding:10px 12px}
@@ -439,7 +456,35 @@ tr.detrow .kv{display:inline-block;margin:0 0 4px 14px}
       </td>
       <td class="small c-src">{% if a.channel == 'حجز زائرة' %}<span class="badge" style="background:var(--rose-l);color:var(--rose-d)">زائرة</span>{% else %}{{ src(a.channel) }}{% endif %}</td>
       <td class="small num c-day">{% if tab=='upcoming' or week_mode %}{{ day_ar(a.date) }}{% endif %}</td>
-      <td class="c-st">{% if tab=='unconfirmed' %}<span class="badge {{ 'b-booked' if a.mins_left >= 0 else 'b-cancel' }}"><i></i>{{ a.left_txt }}</span>{% else %}{{ badge(a.status) }}{% endif %}</td>
+      <td class="c-st">{% if tab=='unconfirmed' %}<span class="badge {{ 'b-booked' if a.mins_left >= 0 else 'b-cancel' }}"><i></i>{{ a.left_txt }}</span>{% else %}
+        {% set chain = ['booked','arrived','in_session','done'] %}
+        {% set lbls = {'booked':'محجوز','arrived':'وصلت','in_session':'في الجلسة','done':'تمت','cancelled':'ملغي','no_show':'لم تحضر'} %}
+        {% set nxt = chain[chain.index(a.status)+1] if a.status in chain and a.status != 'done' else '' %}
+        {% set prv = (chain[chain.index(a.status)-1] if a.status in chain and a.status != 'booked' else 'booked') if a.status in ('booked','arrived','in_session','done','cancelled','no_show') else '' %}
+        <div class="stcell">
+          <form method="post" action="/appointments/{{ a.id }}/status" class="stf">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            {% if nxt %}<input type="hidden" name="status" value="{{ nxt }}">
+            <button type="submit" class="stbtn" title="اضغط للتغيير إلى {{ lbls[nxt] }}">{{ badge(a.status) }}</button>
+            {% else %}<span class="sthold">{{ badge(a.status) }}</span>{% endif %}
+          </form>
+          {% if prv %}
+          <form method="post" action="/appointments/{{ a.id }}/status" class="stf">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <input type="hidden" name="status" value="{{ prv }}">
+            <button type="submit" class="stundo" title="رجوع إلى {{ lbls[prv] }}" aria-label="رجوع إلى {{ lbls[prv] }}">↩</button>
+          </form>
+          {% endif %}
+          <form method="post" action="/appointments/{{ a.id }}/status" class="stf">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <span class="stpick">
+              <select name="status" class="stsel" onchange="this.form.submit()" aria-label="اختيار الحالة">
+                {% for k, lbl in st_list %}<option value="{{ k }}" {{ 'selected' if a.status == k }}>{{ lbl }}</option>{% endfor %}
+              </select>
+            </span>
+          </form>
+        </div>
+      {% endif %}</td>
       <td class="c-act">
         {% if tab=='unconfirmed' %}
         <div class="row" style="gap:4px;flex-wrap:wrap">
@@ -542,6 +587,22 @@ tr.detrow .kv{display:inline-block;margin:0 0 4px 14px}
       allPill.setAttribute('data-lbl', lab2);
       allPill.textContent = lab2 + ' ' + base.length;
     }
+    // عدد الحالات جنب اسم كل طبيب (بيتحدّث مع الحالة والحجرة)
+    var byDoc = {};
+    rows.forEach(function(tr){
+      var okNoDoc = (!st || tr.getAttribute('data-st') === st) &&
+                    (!rm || tr.getAttribute('data-room') === rm) &&
+                    (mode !== 'day' || tr.getAttribute('data-date') === today);
+      if (!okNoDoc) return;
+      var dk = tr.getAttribute('data-doc') || '';
+      byDoc[dk] = (byDoc[dk] || 0) + 1;
+    });
+    [].slice.call(p.querySelectorAll('#apDocs [data-fdoc]')).forEach(function(el){
+      var did = el.getAttribute('data-fdoc') || '';
+      var lab = el.getAttribute('data-lbl');
+      if (!lab) { lab = el.textContent.replace(/\s*\d+\s*$/, '').trim(); el.setAttribute('data-lbl', lab); }
+      el.textContent = lab + ' ' + (did ? (byDoc[did] || 0) : base.length);
+    });
     [].slice.call(p.querySelectorAll('#apDocs .pill')).forEach(function(el){
       el.classList.toggle('on', (el.getAttribute('data-fdoc') || '') === doc);
     });
